@@ -1,0 +1,53 @@
+= Exercise recursive_hello
+:experimental:
+:nofooter:
+:source-highlighter: pygments
+:pygments-style: monokai
+:sectnums:
+:stem: latexmath
+:toc:
+:xrefstyle: short
+
+
+[[problem_statement]]
+== Problem statement
+
+Modifique a `greet()` de hello.c para recibir un número de tipo `size_t`. Si este número es `0`, `greet()` imprime una despedida y el número recibido. Luego termina su ejecución.
+
+Si el número que `greet()` recibe es mayor que cero, imprime un saludo y el número recibido. Luego crea un hilo para que invoque a `greet()` pero con un número menor que el recibido por parámetro.
+
+Modifique el procedimiento `main()` para crear una variable local de tipo `size_t` inicializada en `2`. Envíe este número como parámetro de la subrutina `greet()` que correrá en el hilo secundario.
+
+Input example:
+
+[source]
+----
+El programa base asume que el número recibido es 2.
+----
+
+Output example:
+
+[source]
+----
+Hello from main thread
+Hello from 2 thread
+Hello from 1 thread
+Goodbye from 0 thread
+----
+
+[[design]]
+== Design of solution
+El programa base asume que el número recibido es 2.
+
+La función `greet()` recibe un número de tipo `size_t`. Si este número es `0`, se asume que no hay nada que hacer y `greet()` imprime un mensaje de despedida junto con el número recibido y luego termina su ejecución.
+
+Si el número recibido es mayor que `0`, `greet()` imprime un mensaje de saludo y el número recibido. Luego, decrementa el número y se crea un nuevo hilo que invoca a `greet()`, así continua sucesivamente hasta que el número llegue a cero y se despida.
+
+[[trace]]
+== Trace
+
+[[credits]]
+== Credits
+*Copyright 2021 Jeisson Hidalgo <jeisson.hidalgo@ucr.ac.cr> CC-BY 4.0*
+
+link:https://jeisson.ecci.ucr.ac.cr/concurrente/2025a/material/#memory_tracing[Videos de Ratreo de Memoria, Profesor Jeisson H.]
