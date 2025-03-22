@@ -12,7 +12,7 @@
 [[problem_statement]]
 == Problem statement
 
-Modifique a `greet()` de hello.c para recibir un número de tipo `size_t`. Si este número es `0`, `greet()` imprime una despedida y el número recibido. Luego termina su ejecución.
+Modifique a `greet()` de _hello.c_ para recibir un número de tipo `size_t`. Si este número es `0`, `greet()` imprime una despedida y el número recibido. Luego termina su ejecución.
 
 Si el número que `greet()` recibe es mayor que cero, imprime un saludo y el número recibido. Luego crea un hilo para que invoque a `greet()` pero con un número menor que el recibido por parámetro.
 
@@ -37,7 +37,7 @@ Goodbye from 0 thread
 
 [[design]]
 == Design of solution
-El programa base asume que el número recibido es 2.
+El programa base asume que el número recibido es 2, sin embargo, el funcionamieto es el mismo sin importar el número, siempre y cuando no se agoten los recursos del equipo.
 
 La función `greet()` recibe un número de tipo `size_t`. Si este número es `0`, se asume que no hay nada que hacer y `greet()` imprime un mensaje de despedida junto con el número recibido y luego termina su ejecución.
 
@@ -45,6 +45,45 @@ Si el número recibido es mayor que `0`, `greet()` imprime un mensaje de saludo 
 
 [[trace]]
 == Trace
+image::trace/recursive_hello_trace.svg[]
+
+### Trace explanation:
+
+En la imagen se muestra un diagrama de rastreo de memoria, que ejemplifica de manera sencilla lo que ocurre en la máquina al ejecutar este programa. A continuación, se especifica el proceso:
+
+Cuando se ejecuta el programa, el sistema crea un *proceso* con una ID específica.
+
+`Proceso: Es una instancia de un ejecutable que funciona como unidad administrativa para que el sistema pueda gestionar los recursos que están siendo solicitados.`
+
+Dentro de la memoria RAM se encuentran varias secciones _(antes conocidas como segmentos)_: *código, datos, pila y memoria dinámica*. Antes de comenzar la ejecución, se cargan en la sección de código las instrucciones de máquina generadas por el compilador a partir del ejecutable, y se almacenan todas las variables estáticas en la sección de datos.
+
+Una vez iniciada la ejecución, se crea el primer hilo con la subrutina crt0, que es una función básica de C. Entre sus tareas está abrir los archivos estándar _(stdin, stdout, stderr)_ y proceder a ejecutar `main()`.
+
+En este proceso, se crea un `stack frame` _(representado como una caja dentro de cada hilo)_, donde se almacenan las variables locales de la subrutina. Cuando esta rutina llega a la parte en la que se debe crear un nuevo hilo, se genera un nuevo stack frame, y ocurre el *paso de parámetros*. En la parte superior de los hilos se puede ver:
+
+    - PC (Program Counter), que indica qué subrutina va a ejecutar el hilo.
+
+    - RSP (Stack Pointer), que señala la dirección de memoria donde comienza la pila de ejecución del hilo.
+
+---
+#### Administración del sistema operativo:
+
+    - El sistema operativo cuenta con un _process scheduler_, el cual administra el uso de la CPU mediante una máquina de estados. Gracias a la tecnología multicore, es posible ejecutar múltiples hilos de manera concurrente.
+
+    - Debido al *indeterminismo*, C _(con POSIX)_ ofrece mecanismos de **control de concurrencia*. Si dos hilos intentan acceder a un mismo recurso compartido _(data segment)_, el primero en llegar lo usa hasta que finaliza su tarea, mientras el otro espera _(join)_.
+
+    - `Indeterminismo: Incapacidad de conocer de forma precisa el orden de ejecución de un programa y sus procesos.`
+
+---
+Una vez listo el hilo y con espacio en la CPU se ejecuta:
+
+    - Si el argumento recibido es 0, imprime un mensaje y finaliza.
+
+    - Si el argumento es distinto de 0, lo decrementa, imprime un saludo, crea un puntero en memoria dinámica y genera un nuevo hilo que repite el proceso hasta que el argumento llegue a 0.
+
+Una vez que cada hilo termina su trabajo, libera la memoria dinámica utilizada y retorna a la dirección de memoria que lo llamó _(el pthread_create() anterior)_.
+
+Cuando los hilos finalizan, la función `pthread_join()` recupera su salida y libera cualquier recurso asociado a ellos.
 
 [[credits]]
 == Credits
