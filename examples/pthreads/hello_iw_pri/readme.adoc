@@ -11,45 +11,18 @@
 [[problem_statement]]
 == Problem statement
 
-#Analysis: Describe the problem to be solved#
+Cree una nueva versión de su programa "hola mundo" donde cada thread imprime "Hello from secondary thread i of w", donde i es el número de thread y w la cantidad total de hilos creada. Está prohibido usar variables en el segmento de datos (globales, estáticas, externas). Cree un registro de memoria (estructura) privado para cada thread.
 
-Input example:
+### Recordatorio:
+¿Para que sirve el paradigma concurrente? Solo sirve para 2 cosas:
 
-[source]
-----
-include::tests/input001.txt[]
-----
+* 1. Incremento del desempeño. ==PARALELISMO DE DATOS==
 
-Output example:
-
-[source]
-----
-include::tests/output001.txt[]
-----
-
-[[design]]
-== Design of solution
-
-#See the link:design/readme.adoc[design/] folder for an overall design of the solution.#
-
-
-[[user_manual]]
-== User manual
-
-[[build]]
-=== Build
-
-#Describe how to compile your solution.#
-
-[[usage]]
-=== Usage
-
-#Describe how to run your solution, e.g: arguments. Provide examples.#
-
+* 2. Separación de asuntos. (Ejemplo reproductor de video) ==CONCURRENCIA DE TAREAS==
 
 [[credits]]
 == Credits
 
-#Provide your contact information.#
+*Copyright 2021 Jeisson Hidalgo <jeisson.hidalgo@ucr.ac.cr> CC-BY 4.0*
 
-#Give credit to authors of libraries, images, sounds, or any resource you used.#
+link:https://jeisson.ecci.ucr.ac.cr/concurrente/2025a/material/#private_memory[Videos de Memoria Privada, Profesor Jeisson H.]

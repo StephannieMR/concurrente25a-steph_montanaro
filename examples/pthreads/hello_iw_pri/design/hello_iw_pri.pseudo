@@ -1,0 +1,28 @@
+procedure main(argc, argv[])
+  // create thread_count as result of converting argv[1] to integer
+  declare thread_count := integer(argv[1])
+  // En el ejemplo anterior se creaba una cantidad arbitraria de hilos donde
+  // todos hacian la misma tarea, se da un incremento de desempeño por el
+  // paralelismo de datos.
+
+  // Data parallelims = performance increase
+
+  // Para que haya concurrencia de tareas se necesita que los hilos hagan tareas
+  // distintas, una sepraración de asuntos
+
+  // Task concurrency = separation of concerns
+
+  for thread_number := 0 to thread_count do
+    // Se le dice al hilo el trabajo que tiene que hacer, su numero de hilo y 
+    // la cantidad de hilos que estan trabajando en lo mismo
+    create_thread(greet, thread_number, thread_count) // thread team
+  end for
+
+  print "Hello from main thread"
+
+  // A nivel de pseudocodigo se asume que cada create_thread incluye un join
+end procedure
+
+procedure greet(thread_number, thread_count)
+  print "Hello from secondary thread", thread_number, " of ", thread_count
+end procedure
