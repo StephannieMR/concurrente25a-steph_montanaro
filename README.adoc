@@ -9,21 +9,23 @@ Let people know what your project can do specifically. Provide context and add a
 ## Glosario
 El objetivo de esta sección es construir un glosario con definicions, explicaciones y ejemplos cortos pero significativos, de tal forma que sirva para repasar rápidamente loc conceptos.
 
-    1. **Programación serial**:
+    1. **Programación serial**: Es donde las tareas se ejecutan una después de otra, SECUENCIAL, primero debe de terminar una tarea antes de poder avanzar a la siguiente.
 
-    2. **Programación concurrente**:
+    2. **Programación concurrente**: Lo que no es serial, es decir, todo aquello que No sea hecho de forma secuencial. Por ejemplo, dividir una tarea en varias subtareas e ir resolviéndolo de forma intercalada, aún cuando otra no se ha terminado (_eventos_).
 
-    3. **Programación paralela**:
+    3. **Programación paralela**: 2 o más tareas se están haciendo al mismo tiempo, se ejecutan de forma SIMULTANEA, esto depende del Hardware. Se puede considerar una forma de concurrencia.
 
-    4. **Concurrencia de tareas**:
+    4. **Concurrencia de tareas**:  Capacidad de hacer varias tareas al mismo instante, en el fondo, es que se cambia de una tarea a otra rápidamente para tratar de usar al máximo los recursos y mejorar el rendimiento.
 
-    5. **Paralelismo de datos**:
+    5. **Paralelismo de datos**: Incrementar el desempeño, es como dividir un conjunto de datos en varias partes y procesarlas al mismo tiempo, puede necesitar el uso de diferentes máquinas, procesadores, núcleos e hilos.
 
-    6. **Hilo de ejecución**: 
+    6. **Hilo de ejecución**: Es un arreglo de valores que el OS carga en los registros del CPU y permiten ejecutar código en ella.
 
-    7. **Indeterminismo**:
+    7. **Indeterminismo**: NO se puede predecir el orden en las que se van a ejecutar las instrucciones concurrentes.
 
     8. **Memoria privada y compartida**. +
+        8.1. **Memoria privada**: Es memoria que unos hilos tiene y otros no, los cambios que se hagan solo afecta a uno y no a los demas, es decir que solo es accesible por un unico hilo. +
+        8.2. **Memoria compartida**: 
 
     9. **Espera activa**:
 
