@@ -11,45 +11,15 @@
 [[problem_statement]]
 == Problem statement
 
-#Analysis: Describe the problem to be solved#
+Cree una nueva versión de su programa "hola mundo numerado" donde cada hilo de ejecución imprime "Hello from secondary thread i of w", donde i es el número de hilo y w la cantidad total de hilos que componen el equipo, pero con los siguientes cambios:
 
-Input example:
+Haga que los datos comunes para todos los hilos de ejecución (el número w) estén en un registro (estructura) compartido para cada hilo. Mantenga los datos exclusivos para cada hilo (i) se mantengan en el registro privado.
 
-[source]
-----
-include::tests/input001.txt[]
-----
-
-Output example:
-
-[source]
-----
-include::tests/output001.txt[]
-----
-
-[[design]]
-== Design of solution
-
-#See the link:design/readme.adoc[design/] folder for an overall design of the solution.#
-
-
-[[user_manual]]
-== User manual
-
-[[build]]
-=== Build
-
-#Describe how to compile your solution.#
-
-[[usage]]
-=== Usage
-
-#Describe how to run your solution, e.g: arguments. Provide examples.#
-
+Reporte la duración en segundos que los hilos toman en saludar. Puede usar la función POSIX clock_gettime() de <time.h>.
 
 [[credits]]
 == Credits
 
-#Provide your contact information.#
+*Copyright 2021 Jeisson Hidalgo <jeisson.hidalgo@ucr.ac.cr> CC-BY 4.0*
 
-#Give credit to authors of libraries, images, sounds, or any resource you used.#
+link:https://jeisson.ecci.ucr.ac.cr/concurrente/2025a/material/#shared_memory[Videos de Memoria Compartida, Profesor Jeisson H.]

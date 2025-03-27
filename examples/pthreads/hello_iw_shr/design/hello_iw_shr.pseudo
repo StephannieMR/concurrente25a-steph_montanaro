@@ -1,0 +1,19 @@
+procedure main(argc, argv[])
+  // create thread_count as result of converting argv[1] to integer
+  // Ahora se quiere que la canitdad de hilos sea compartido
+  shared thread_count := integer(argv[1])
+  // Ahora el main comparte la cantidad de hilo con todos los hilos que crea
+  for thread_number := 0 to thread_count do
+    create_thread(greet, thread_number) // thread team
+  end for
+  print "Hello from main thread"
+end procedure
+
+// En el otro ejemplo se enviaba la cantidad de hilos como parametro
+// Todo parametro es una variable local y todas las variables locales son 
+// memoria privada de un hilo, esto es lo que queremos cambiar
+procedure greet(thread_number)
+    // No es necesario parsar la variable porque la pueden accesar desde
+    // cualquier hilo
+  print "Hello from secondary thread", thread_number, " of ", thread_count
+end procedure
