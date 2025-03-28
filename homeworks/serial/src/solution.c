@@ -1,18 +1,49 @@
-// Copyright <year> <You>
-#include <assert.h>
-#include <stdbool.h>
+// Copyright <2025> <Stephannie Montanaro>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include "../include/file_reader.h"
 
-/**
- * @brief Start program execution.
- *
- * @return Status code to the operating system, 0 means success.
- */
-int main(void) {
-  // TODO(you): Analyze the problem and be sure you understand each piece of
-  // input and output. Solve the problem by creating an algorithm, and test it.
-  // Copy the algorithm within source code comments. Finally implement the
-  // algorithm's instructions in the C applying good programming practices.
-  return EXIT_SUCCESS;
+int main(int argc, char *argv[]) {
+    // Verificar que se pasen exactamente 2 argumentos
+    if (argc != 3) {
+        fprintf(stderr, "Uso: <archivo_trabajo> <directorio_datos>\n");
+        return EXIT_FAILURE;
+    }
+
+    // Obtener nombre del archivo de trabajo y directorio de datos
+    char *job_filename = argv[1];
+    char *data_directory = argv[2];
+
+    // Estructura para almacenar las simulaciones
+    SimulationSet set;
+
+    // Leer el archivo de configuracion
+    int num_simulations = read_job_file(data_directory, job_filename, &set);
+    if (num_simulations == 0) {
+        fprintf(stderr, "Error al leer el archivo de configuración\n");
+        return EXIT_FAILURE;
+    }
+
+    // Imprimir los valores leidos para cada simulacion
+    printf("Numero total de simulaciones: %d\n\n", num_simulations);
+    for (int i = 0; i < num_simulations; i++) {
+        SimulationConfig* config = &set.simulations[i];
+        printf("Simulacion %d:\n", i + 1);
+        printf("  Archivo de lamina inicial: %s\n",
+          config->initial_plate_filename);
+        printf("  Duracion de cada etapa (t): %.2f segundos\n",
+          config->time_step_duration);
+        printf("  Difusividad termica (a): %.2f m²/s\n",
+          config->thermal_diffusivity);
+        printf("  Dimensiones de celdas (h): %.2f m\n",
+          config->cell_dimensions);
+        printf("  Sensibilidad de equilibrio (e): %.2f\n\n",
+          config->equilibrium_sensitivity);
+    }
+
+    // Liberar memoria
+    free_simulation_set(&set);
+
+    return EXIT_SUCCESS;
 }
