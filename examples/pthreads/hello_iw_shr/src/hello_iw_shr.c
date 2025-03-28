@@ -20,7 +20,7 @@ typedef struct shared_data {
 // thread_private_data_t
 typedef struct private_data {
   uint64_t thread_number;  // rank
-  shared_data_t* shared_data; // Un puntero a los datos compartidos
+  shared_data_t* shared_data;  // Un puntero a los datos compartidos
 } private_data_t;
 
 /**
@@ -80,7 +80,7 @@ int create_threads(shared_data_t* shared_data) {
   // Se guarda espacio para los hilos
   pthread_t* threads = (pthread_t*)
     malloc(shared_data->thread_count * sizeof(pthread_t));
-  // Se guarda espacio para los datos privados de cada hilo 
+  // Se guarda espacio para los datos privados de cada hilo
   private_data_t* private_data = (private_data_t*)
     calloc(shared_data->thread_count, sizeof(private_data_t));
   if (threads && private_data) {
