@@ -9,7 +9,7 @@
 #include <unistd.h>
 
 // Registro de memoria (como una clase en c++) o RECORD
-// Un registro es una region continua de memoria que puede alojar campos de 
+// Un registro es una region continua de memoria que puede alojar campos de
 // distinto tipo.
 // Formas de Records: structure, union, class
 // Una union son un monton de campos pero solo se aloja el de la mas grande
@@ -19,7 +19,7 @@
 typedef struct private_data {
   uint64_t thread_number;  // rank
   uint64_t thread_count;
-  struct private_data* next;  // struct diferencia de los primitivos 
+  struct private_data* next;  // struct diferencia de los primitivos
 } private_data_t;
 // El struct es parecido a decir que exite un nuevo tipo de dato
 
@@ -93,7 +93,7 @@ int create_threads(uint64_t thread_count) {
   } else {
     fprintf(stderr, "Error: could not allocate %" PRIu64 " threads\n"
       , thread_count);
-    //Rutina 2, error 2
+    // Rutina 2, error 2
     error = 22;
   }
 
