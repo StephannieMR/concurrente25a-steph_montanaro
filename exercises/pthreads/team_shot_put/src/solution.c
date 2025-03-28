@@ -1,3 +1,4 @@
+// Copyright <> <>
 // Ejemplo en clase del profesor Jeisson H.
 
 #define _POSIX_C_SOURCE 199506L
@@ -13,7 +14,7 @@
 
 // Se crea un registro de memoria para guardar los datos privados de cada equipo
 typedef struct {
-  size_t team_number; // Equipo al que pertenece
+  size_t team_number;  // Equipo al que pertenece
   size_t athlete_number;  // Quien es
   double** best_shots;  // Donde tengo que escribir, datos compartidos
 } athlete_data_t;
@@ -73,7 +74,6 @@ void print_result(const size_t athlete_count, double** best_shots);
 // + procedure main:
 // Arbitro
 int main(int argc, char* argv[]) {
-
   // Error si no se dice la cantidad de miembros en la linea de comandos
   if (argc < 2) {
       fprintf(stderr, "Usage: %s athlete_count\n", argv[0]);
@@ -118,7 +118,7 @@ void compete(const size_t athlete_count, double** best_shots) {
   // Se reserva espacio para los hilos de cada equipo (arreglo de punteros)
   pthread_t** threads = calloc(team_count, sizeof(pthread_t*));
   // Assert es para verificar condiciones en tiempo de ejecucion
-  // Se quiere verificar si los calloc funcionaron y evitar segmentation fault 
+  // Se quiere verificar si los calloc funcionaron y evitar segmentation fault
   assert(threads);
   // Se reserva memoria para la informacion de los miembros de cada equipo
   // (arreglo de punteros)
@@ -219,15 +219,15 @@ void print_result(const size_t athlete_count, double** best_shots) {
       ++athlete_number) {
     // Se le da un punto al ganador de cada ronda
     if (best_shots[0][athlete_number] > best_shots[1][athlete_number]) {
-      ++team_scores[0]; // Punto para el equipo 1
+      ++team_scores[0];  // Punto para el equipo 1
     } else if (best_shots[1][athlete_number] > best_shots[0][athlete_number]) {
-      ++team_scores[1]; // Punto para el equipo 2
+      ++team_scores[1];  // Punto para el equipo 2
     } else {
-      printf("draw for round %zu\n", athlete_number); // Si hubo un empate
+      printf("draw for round %zu\n", athlete_number);  // Si hubo un empate
     }
   }
 
-  // imprimir el resultado de cual equipo fue el ganador
+  // Imprimir el resultado de cual equipo fue el ganador
   const size_t winner = team_scores[0] > team_scores[1] ? 1 :
       team_scores[1] > team_scores[0] ? 2 : 0;
   printf("result %zu:%zu, team %zu wins\n", team_scores[0], team_scores[1],
