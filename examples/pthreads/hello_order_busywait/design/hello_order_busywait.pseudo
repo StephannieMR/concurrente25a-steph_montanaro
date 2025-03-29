@@ -1,5 +1,7 @@
 procedure main(argc, argv[])
+  // Cual es el proximo hilo que tiene permiso de actuar
   shared next_thread := 0
+  // Que hilo esta actuando
   shared thread_count := integer(argv[1])
   for thread_number := 0 to thread_count do
     create_thread(greet, thread_number) // thread team
@@ -8,13 +10,16 @@ procedure main(argc, argv[])
 end procedure
 
 procedure greet(thread_number)
+  // Hace el codigo serial pero con hilos
   // Wait until it is my turn
   while next_thread < thread_number do
+    // Se espera haciendo nada pero consumiendo recursos
     // busy-wait
   end while
 
   print "Hello from secondary thread", thread_number, " of ", thread_count
 
+  // Se le da espacio al siguiente hilo de hacer la tarea
   // Allow subsequent thread to do the task
   next_thread := next_thread + 1
 end procedure

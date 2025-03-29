@@ -11,7 +11,9 @@
 
 // thread_shared_data_t
 typedef struct shared_data {
+  // Siguiente hilo con el turno de actuar
   uint64_t next_thread;
+  // Hilo actual (rank)
   uint64_t thread_count;
 } shared_data_t;
 
@@ -43,17 +45,30 @@ int main(int argc, char* argv[]) {
 
   shared_data_t* shared_data = (shared_data_t*)calloc(1, sizeof(shared_data_t));
   if (shared_data) {
+    // El calloc tambien lo inicializa en cero
     shared_data->next_thread = 0;
     shared_data->thread_count = thread_count;
 
+    // Otra forma de medir el tiempo es con time find . pero solo funciona para
+    // mediciones sencillas y toma en cuenta la ejecucion de todo el programa
+    // Para ser mas excatos mejro usar gettime de time.h (POSIX)
+    // Tambien se puede cambiar la resolucion del reloj, es decir la unidad de
+    // medida a usar (ms, s, min)
     struct timespec start_time, finish_time;
+    // Ademas de MONORONIC esta REALTIME el cual necesita permisos de admi y se
+    // usa para monitoreos donde se puede deterner la maquina (ej equipo medico)
     clock_gettime(CLOCK_MONOTONIC, &start_time);
 
     error = create_threads(shared_data);
 
     clock_gettime(CLOCK_MONOTONIC, &finish_time);
+    // Tambien se podria calcular con una division, sin embargo esta es muy cara
+    // en terminos de recursos. Para el sistema operativo multiplicar es mejor
     double elapsed_time = finish_time.tv_sec - start_time.tv_sec +
       (finish_time.tv_nsec - start_time.tv_nsec) * 1e-9;
+    // En c las divisiones tienen un comportamiento dual:
+    // - Division aritmetica de presicion flotante
+    // - Division aritmetica de punto flotante
 
     printf("Execution time: %.9lfs\n", elapsed_time);
 
@@ -89,6 +104,7 @@ int create_threads(shared_data_t* shared_data) {
       }
     }
 
+    // El hiulo principal sigue teniendo indeterminismo
     // print "Hello from main thread"
     printf("Hello from main thread\n");
 
@@ -114,11 +130,14 @@ void* greet(void* data) {
   private_data_t* private_data = (private_data_t*) data;
   shared_data_t* shared_data = private_data->shared_data;
 
+  // Esperando mi turno
   // Wait until it is my turn
   while (shared_data->next_thread < private_data->thread_number) {
     // busy-waiting
+    // Mientras, no hago nada
   }  // end while
 
+  // Los hilos secundarios siembre van a imprimir en orden
   // print "Hello from secondary thread"
   printf("Hello from secondary thread %" PRIu64 " of %" PRIu64 "\n"
     , private_data->thread_number, shared_data->thread_count);
