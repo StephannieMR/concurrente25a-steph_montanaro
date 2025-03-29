@@ -1,4 +1,4 @@
-= Espera activa (busy waiting)
+= 2.5. Espera activa (busy waiting)
 :experimental:
 :nofooter:
 :source-highlighter: pygments

@@ -1,4 +1,4 @@
-= Hola mundo con hilos
+= 2.1. Hilo de ejecución (execution thread)
 :experimental:
 :nofooter:
 :source-highlighter: pygments

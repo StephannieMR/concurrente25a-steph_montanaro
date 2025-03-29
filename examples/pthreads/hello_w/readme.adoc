@@ -1,4 +1,4 @@
-= Project name
+= 2.2. Indeterminismo (indeterminism)
 :experimental:
 :nofooter:
 :source-highlighter: pygments
@@ -11,45 +11,11 @@
 [[problem_statement]]
 == Problem statement
 
-#Analysis: Describe the problem to be solved#
-
-Input example:
-
-[source]
-----
-include::tests/input001.txt[]
-----
-
-Output example:
-
-[source]
-----
-include::tests/output001.txt[]
-----
-
-[[design]]
-== Design of solution
-
-#See the link:design/readme.adoc[design/] folder for an overall design of the solution.#
-
-
-[[user_manual]]
-== User manual
-
-[[build]]
-=== Build
-
-#Describe how to compile your solution.#
-
-[[usage]]
-=== Usage
-
-#Describe how to run your solution, e.g: arguments. Provide examples.#
-
+Modifique el programa de "hola mundo" para crear una cantidad arbitraria de hilos de ejecución. Cada uno de los cuales imprime "Hello from secondary thread i" en la salida estándar y termina su ejecución. Permita al usuario indicar la cantidad de hilos de ejecución como argumento de la línea de comandos. Si este argumento se omite, suponga la cantidad de CPUs disponibles en el sistema.
 
 [[credits]]
 == Credits
 
-#Provide your contact information.#
+*Copyright 2021 Jeisson Hidalgo <jeisson.hidalgo@ucr.ac.cr> CC-BY 4.0*
 
-#Give credit to authors of libraries, images, sounds, or any resource you used.#
+link:https://jeisson.ecci.ucr.ac.cr/concurrente/2025a/material/#indeterminism[Videos de Memoria Compartida, Profesor Jeisson H.]

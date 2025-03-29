@@ -1,4 +1,4 @@
-= Project name
+= 2.4. Memoria compartida (shared memory)
 :experimental:
 :nofooter:
 :source-highlighter: pygments
