@@ -43,9 +43,9 @@ El objetivo de esta sección es construir un glosario con definicions, explicaci
 
     1. **Programación serial**: Es donde las tareas se ejecutan una después de otra, SECUENCIAL, primero debe de terminar una tarea antes de poder avanzar a la siguiente.
 
-    2. **Programación concurrente**: Lo que no es serial, es decir, todo aquello que No sea hecho de forma secuencial. Por ejemplo, dividir una tarea en varias subtareas e ir resolviéndolo de forma intercalada, aún cuando otra no se ha terminado (_eventos_).
+    2. **Programación concurrente**: Lo que no es serial, es decir, todo aquello que No sea hecho de forma secuencial. Por ejemplo, dividir una tarea en varias subtareas e ir resolviéndolo de forma intercalada, aun cuando otra no se ha terminado (_eventos_).
 
-    3. **Programación paralela**: 2 o más tareas se están haciendo al mismo tiempo, se ejecutan de forma SIMULTANEA, esto depende del Hardware. Se puede considerar una forma de concurrencia.
+    3. **Programación paralela**: 2 o más tareas se están haciendo al mismo tiempo, se ejecutan de forma SIMULTÁNEA, esto depende del Hardware. Se puede considerar una forma de concurrencia.
 
     4. **Concurrencia de tareas**:  Capacidad de hacer varias tareas al mismo instante, en el fondo, es que se cambia de una tarea a otra rápidamente para tratar de usar al máximo los recursos y mejorar el rendimiento.
 
@@ -56,10 +56,24 @@ El objetivo de esta sección es construir un glosario con definicions, explicaci
     7. **Indeterminismo**: NO se puede predecir el orden en las que se van a ejecutar las instrucciones concurrentes.
 
     8. **Memoria privada y compartida**. +
-        8.1. **Memoria privada**: Es memoria que unos hilos tiene y otros no, los cambios que se hagan solo afecta a uno y no a los demas, es decir que solo es accesible por un unico hilo. +
-        8.2. **Memoria compartida**: 
+        8.1. **Memoria privada**: Es memoria que unos hilos tiene y otros no, los cambios que se hagan solo afecta a uno y no a los demás, es decir que solo es accesible por un único hilo.
+        8.2. **Memoria compartida**: Se esta compartiendo un dato no duplicándolo, es decir,
+        los cambios que se hagan van a afectar a todos los hilos. Todos en el equipo tienen el mismo dato.
 
-    9. **Espera activa**:
+    9. **Espera activa**:  es un ciclo que hace a un hilo de ejecución esperar repetitivamente hasta que una condición se haga falsa. Puede consumir en totalidad los recursos de la máquina.
+        - Ejemplo:
+
+[source]
+----
+// Wait until it is my turn
+while (next_thread < my_thread_id) {
+    // busy-wait
+
+// Do the ordered-task here
+task()
+// Allow subsequent thread to do the task
+++next_thread;
+----
 
     10. **Condición de carrera**:
 
