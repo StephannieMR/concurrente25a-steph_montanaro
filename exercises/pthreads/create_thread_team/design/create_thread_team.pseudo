@@ -1,0 +1,17 @@
+procedure main(argc, argv[])
+  declare thread_count := integer(argv[1])
+  //for thread_number := 0 to thread_count do
+  //  create_thread(greet, thread_number, thread_count) // thread team
+  //end for
+  // Ahora una funcion en especifico se encarga de hacer los hilos
+  declare team := create_threads(thread_count, greet, )
+  print "Hello from main thread"
+  // Decirle a quienes necesita esperar
+  // Ahroa una funcion en especifico se encarga de esperar los hilos
+  join_threads(team)
+end procedure
+
+// Quine soy yo y quienes estan trabajando conmigo
+procedure greet(thread_number, thread_count)
+  print "Hello from secondary thread", thread_number, " of ", thread_count
+end procedure
