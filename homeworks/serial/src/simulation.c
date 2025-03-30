@@ -9,45 +9,34 @@
 #include "../include/simulation.h"
 
 // Funcion para inicia una matriz extra para guardar k+1
-bool simulation_step(Matrix* current, Matrix* next, double time_step, 
-    double thermal_diffusivity, double cell_dimensions, 
+bool simulation_step(Matrix* current, Matrix* next, double time_step,
+    double thermal_diffusivity, double cell_dimensions,
     double equilibrium_sensitivity) {
-    
     bool equilibrium_reached = true;
     // Parte de la ecuacion que no depende de las celdas
-    double dt_alpha_over_h2 = time_step * thermal_diffusivity / (cell_dimensions * cell_dimensions);
-    
-    // Crear copia del estado actual al siguiente estado
-    /*for (unsigned long i = 0; i < current->rows; i++) {
-        for (unsigned long j = 0; j < current->cols; j++) {
-            next->data[i][j] = current->data[i][j];
-        }
-    }*/
-    
+    double dt_alpha_over_h2 = time_step * thermal_diffusivity / (cell_dimensions
+        * cell_dimensions);
     // Actualizar temperaturas de las celdas internas
     // Se ignoran los bordes porque de ahi es donde se esta inyectando calor
     for (unsigned long i = 1; i < current->rows - 1; i++) {
         for (unsigned long j = 1; j < current->cols - 1; j++) {
             // Aplicar la formula de transferencia de calor
             double new_temp = current->data[i][j] + dt_alpha_over_h2 * (
-                current->data[i-1][j] + // Celda de arriba
-                current->data[i][j+1] + // Celda de la derecha
-                current->data[i+1][j] + // Celda de abajo
-                current->data[i][j-1] - // Celda de la izquierda
-                4 * current->data[i][j]  // Celda actual por sus 4 vecinas
-            );
-            
+                current->data[i-1][j] +  // Celda de arriba
+                current->data[i][j+1] +  // Celda de la derecha
+                current->data[i+1][j] +  // Celda de abajo
+                current->data[i][j-1] -  // Celda de la izquierda
+                4 * current->data[i][j]);  // Celda actual por sus 4 vecinas
             // Verificar si se llego al equilibrio
             // Si la diferencia entre Ti,jk+1 y Ti,jk es mayor a e
-            if (fabs(new_temp - current->data[i][j]) > equilibrium_sensitivity) {
+            if (fabs(new_temp - current->data[i][j]) >
+            equilibrium_sensitivity) {
                 equilibrium_reached = false;
             }
-            
             // Actualizar la temperatura en la matriz siguiente
             next->data[i][j] = new_temp;
         }
     }
-    
     return equilibrium_reached;
 }
 
@@ -57,11 +46,10 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
     if (!matrixk1) {
         return NULL;
     }
-    
+
     // Misma cantidad de filas y comunas que la anterior
     matrixk1->rows = rows;
     matrixk1->cols = cols;
-    
     // Asignar memoria para las filas
     matrixk1->data = (double**)malloc(rows * sizeof(double*));
     // Si no se pudo guardar memoria
@@ -69,7 +57,6 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
         free(matrixk1);
         return NULL;
     }
-    
     // Guardar memoria para las columnas de cada fila
     for (unsigned long i = 0; i < rows; i++) {
         matrixk1->data[i] = (double*)malloc(cols * sizeof(double));
@@ -83,18 +70,18 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
             free(matrixk1);
             return NULL;
         }
-        
         // Inicializar a cero (podria usar un calloc desde el inicio :/)
         for (unsigned long j = 0; j < cols; j++) {
             matrixk1->data[i][j] = 0.0;
         }
     }
-    
     return matrixk1;
 }
+
 // Funcion para guardar la matriz resultante en un archivo
-bool save_result_matrix(const char* directory, const char* filename, Matrix* mat) {
-    // Investirgar como hacer un tvs en 
+bool save_result_matrix(const char* directory, const char* filename,
+    Matrix* mat) {
+    // Investirgar como hacer un tvs
     return true;
 }
 
@@ -108,42 +95,40 @@ void copy_matrix(Matrix* dest, Matrix* src) {
 }
 
 // Funcion principal de simulacion
-SimulationResult run_simulation(SimulationConfig* config, const char* data_directory) {
+SimulationResult run_simulation(SimulationConfig* config,
+    const char* data_directory) {
     SimulationResult result;
     result.equilibrium = false;
     result.states_k = 0;
     result.final_state = NULL;
     result.error_message[0] = '\0';
-    
     // Leer la matriz inicial
     Matrix initial_plate;
-    if (!read_matrix_file(data_directory, config->initial_plate_filename, &initial_plate)) {
-        printf("Error al leer el archivo de matriz inicial: %s", config->initial_plate_filename);
+    if (!read_matrix_file(data_directory, config->initial_plate_filename,
+        &initial_plate)) {
+        printf("Error al leer el archivo de matriz inicial: %s",
+            config->initial_plate_filename);
         return result;
     }
-    
     // Crear matrices para el estado actual y el siguiente
-    Matrix* current_state = initialize_matrix(initial_plate.rows, initial_plate.cols);
-    Matrix* next_state = initialize_matrix(initial_plate.rows, initial_plate.cols);
-    
+    Matrix* current_state = initialize_matrix(initial_plate.rows,
+        initial_plate.cols);
+    Matrix* next_state = initialize_matrix(initial_plate.rows,
+        initial_plate.cols);
     // Si falla el crear las matrices
     if (!current_state || !next_state) {
-        snprintf(result.error_message, sizeof(result.error_message), 
+        snprintf(result.error_message, sizeof(result.error_message),
                  "Error al asignar memoria para las matrices de la simulación");
-        
         // Liberar memoria en caso de error
         if (current_state) free_matrix(current_state);
         if (next_state) free_matrix(next_state);
-        
         // Liberar la matriz inicial
         for (unsigned long i = 0; i < initial_plate.rows; i++) {
             free(initial_plate.data[i]);
         }
         free(initial_plate.data);
-        
         return result;
     }
-    
     // Copiar la matriz inicial al estado actual
     for (unsigned long i = 0; i < initial_plate.rows; i++) {
         for (unsigned long j = 0; j < initial_plate.cols; j++) {
@@ -151,20 +136,17 @@ SimulationResult run_simulation(SimulationConfig* config, const char* data_direc
             next_state->data[i][j] = initial_plate.data[i][j];
         }
     }
-    
     // Liberar la matriz inicial ya que tenemos copias
     // Entre menos matrices tenga en memoria mejor
     for (unsigned long i = 0; i < initial_plate.rows; i++) {
         free(initial_plate.data[i]);
     }
     free(initial_plate.data);
-    
     // Bucle principal de simulación
     // temp es una matriz temporal para no ensuciar la k+1
     // tal vez deberia considerar hacerlo directamente por memoria :/
     Matrix* temp;
-    unsigned int max_states = 10000; // Prevenir que sea infinito
-    
+    unsigned int max_states = 10000;  // Prevenir que sea infinito
     for (result.states_k = 0; result.states_k < max_states; result.states_k++) {
         // Se pasa de k a k+1
         bool equilibrium = simulation_step(
@@ -172,14 +154,11 @@ SimulationResult run_simulation(SimulationConfig* config, const char* data_direc
             config->time_step_duration,
             config->thermal_diffusivity,
             config->cell_dimensions,
-            config->equilibrium_sensitivity
-        );
-        
+            config->equilibrium_sensitivity);
         // Intercambiar los punteros de las matrices
         temp = current_state;
         current_state = next_state;
         next_state = temp;
-
         // Si se ha alcanzado el equilibrio, terminar la simulación
         if (equilibrium) {
             result.equilibrium = true;
@@ -187,22 +166,21 @@ SimulationResult run_simulation(SimulationConfig* config, const char* data_direc
             break;
         }
     }
-    
     // Guardar resultado final
     if (result.equilibrium) {
-        
         // Guardar una copia de la matriz resultante
-        result.final_state = initialize_matrix(current_state->rows, current_state->cols);
+        result.final_state = initialize_matrix(current_state->rows,
+            current_state->cols);
         if (result.final_state) {
             copy_matrix(result.final_state, current_state);
         }
     } else {
-        snprintf(result.error_message, sizeof(result.error_message), 
-                 "No se alcanzó el equilibrio después de %d iteraciones", result.states_k);
+        snprintf(result.error_message, sizeof(result.error_message),
+                 "No se alcanzó el equilibrio después de %d iteraciones",
+                 result.states_k);
     }
     // Liberar memoria
     free_matrix(current_state);
     free_matrix(next_state);
-    
     return result;
 }

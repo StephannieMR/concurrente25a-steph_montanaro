@@ -60,21 +60,20 @@ int main(int argc, char *argv[]) {
         // Ejecutar la simulación
         printf("Ejecutando simulación %d...\n", i + 1);
         SimulationResult result = run_simulation(config, data_directory);
-        
         // Mostrar resultados
         if (result.equilibrium) {
             printf("Simulación %d completada con éxito:\n", i + 1);
-            printf("  Estados antes de llegar al equilibrio: %u\n", result.states_k);
+            printf("  Estados antes de llegar al equilibrio: %u\n",
+                result.states_k);
             printf("  Estado final de la lámina:\n");
-            
             if (result.final_state) {
                 print_matrix(result.final_state);
                 free_matrix(result.final_state);
             }
         } else {
-            printf("Error en la simulación %d: %s\n", i + 1, result.error_message);
+            printf("Error en la simulación %d: %s\n", i + 1,
+                result.error_message);
         }
-        
         printf("\n");
     }  // Final for
 
