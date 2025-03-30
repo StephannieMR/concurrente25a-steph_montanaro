@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../include/file_reader.h"
+#include "../include/simulation.h"
 
 // make run ARGS="job001.txt jobs"
 int main(int argc, char *argv[]) {
@@ -19,7 +20,7 @@ int main(int argc, char *argv[]) {
     // Estructura para almacenar las simulaciones
     SimulationSet set;
 
-    // Leer el archivo de configuracion
+    // Leer el archivo de trabajo
     int num_simulations = read_job_file(data_directory, job_filename, &set);
     if (num_simulations == 0) {
         fprintf(stderr, "Error al leer el archivo de configuración\n");
@@ -42,6 +43,7 @@ int main(int argc, char *argv[]) {
         printf("  Sensibilidad de equilibrio (e): %.2f\n\n",
             config->equilibrium_sensitivity);
 
+        // Por el momento se va a imprimir el estado inicial de la matriz
         Matrix plate;
         if (read_matrix_file(data_directory,
             set.simulations[i].initial_plate_filename, &plate)) {
@@ -54,7 +56,27 @@ int main(int argc, char *argv[]) {
             }
             free(plate.data);  // También necesitas liberar plate.data
         }  // Final if
-  }  // Final for
+
+        // Ejecutar la simulación
+        printf("Ejecutando simulación %d...\n", i + 1);
+        SimulationResult result = run_simulation(config, data_directory);
+        
+        // Mostrar resultados
+        if (result.equilibrium) {
+            printf("Simulación %d completada con éxito:\n", i + 1);
+            printf("  Estados antes de llegar al equilibrio: %u\n", result.states_k);
+            printf("  Estado final de la lámina:\n");
+            
+            if (result.final_state) {
+                print_matrix(result.final_state);
+                free_matrix(result.final_state);
+            }
+        } else {
+            printf("Error en la simulación %d: %s\n", i + 1, result.error_message);
+        }
+        
+        printf("\n");
+    }  // Final for
 
     // Liberar memoria
     free_simulation_set(&set);

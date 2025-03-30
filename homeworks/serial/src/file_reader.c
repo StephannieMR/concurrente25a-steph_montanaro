@@ -130,7 +130,6 @@ int read_matrix_file(const char* directory, const char* filename,
     return 1;
 }
 
-// Funcion para liberar la memoria asignada
 void free_simulation_set(SimulationSet* set) {
     if (set->simulations != NULL) {
         free(set->simulations);
