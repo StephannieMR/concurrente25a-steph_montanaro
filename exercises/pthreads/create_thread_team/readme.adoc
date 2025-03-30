@@ -1,4 +1,4 @@
-= Create thread team
+= Ejercicio 10 [create_thread_team]
 :experimental:
 :nofooter:
 :source-highlighter: pygments

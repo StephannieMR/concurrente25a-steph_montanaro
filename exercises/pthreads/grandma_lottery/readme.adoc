@@ -1,4 +1,4 @@
-= Project name
+= Ejercicio 6 [grandma_lottery]
 :experimental:
 :nofooter:
 :source-highlighter: pygments
@@ -22,45 +22,3 @@ Modele la situación anterior, con la abuela como el hilo principal, y los dos n
 Utilice las herramientas de análisis dinámico de código para determinar cuál de las dos variantes anteriores produce el resultado correcto.
 
 Recuerde revisar que su solución no haga mal uso de la memoria ni la concurrencia, y de apegarse a la covención de estilos. Si usa rand(), el linter advertirá de que este procedimiento no es reentrante. Puede usar el procedimiento rand_r() cuya documentación puede obtener en la línea de comandos con man rand_r.
-
-
-Input example:
-
-[source]
-----
-include::tests/input001.txt[]
-----
-
-Output example:
-
-[source]
-----
-include::tests/output001.txt[]
-----
-
-[[design]]
-== Design of solution
-
-#See the link:design/readme.adoc[design/] folder for an overall design of the solution.#
-
-
-[[user_manual]]
-== User manual
-
-[[build]]
-=== Build
-
-#Describe how to compile your solution.#
-
-[[usage]]
-=== Usage
-
-#Describe how to run your solution, e.g: arguments. Provide examples.#
-
-
-[[credits]]
-== Credits
-
-#Provide your contact information.#
-
-#Give credit to authors of libraries, images, sounds, or any resource you used.#

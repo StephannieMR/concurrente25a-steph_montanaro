@@ -1,4 +1,4 @@
-= Exercise recursive_hello
+= Ejercicio 4 [recursive_hello]
 :experimental:
 :nofooter:
 :source-highlighter: pygments
@@ -36,7 +36,7 @@ Goodbye from 0 thread
 ----
 
 [[design]]
-== Design of solution
+== Ejercicio 7 [recursive_hello_trace]
 El programa base asume que el número recibido es 2, sin embargo, el funcionamieto es el mismo sin importar el número, siempre y cuando no se agoten los recursos del equipo.
 
 La función `greet()` recibe un número de tipo `size_t`. Si este número es `0`, se asume que no hay nada que hacer y `greet()` imprime un mensaje de despedida junto con el número recibido y luego termina su ejecución.
