@@ -1,6 +1,8 @@
 #ifndef FILE_READER_H
 #define FILE_READER_H
 
+#include "../include/matrix.h"
+
 // Estructura para almacenar la configuración de una simulación
 typedef struct {
     char initial_plate_filename[256];  // Nombre del archivo de lamina inicial
@@ -16,11 +18,15 @@ typedef struct {
     int num_simulations;
 } SimulationSet;
 
-// Función para leer el archivo de configuración con múltiples simulaciones
+// Funcion para leer el archivo de trabajo
 int read_job_file( const char* directory, const char* filename,
     SimulationSet* set);
 
-// Función para liberar memoria de la estructura de simulaciones
+// Funcion para leer una matriz desde el .bin
+int read_matrix_file(const char* directory, const char* filename,
+    Matrix* matrix);
+
+// Funcion para liberar memoria de la estructura de simulaciones
 void free_simulation_set(SimulationSet* set);
 
 #endif // FILE_READER_H
