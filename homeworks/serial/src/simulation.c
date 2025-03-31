@@ -40,6 +40,42 @@ bool simulation_step(Matrix* current, Matrix* next, double time_step,
     return equilibrium_reached;
 }
 
+// Funcion para guardar la matriz resultante en formato plate###-k.bin
+bool save_result_matrix(const char* directory, unsigned long plate_number,
+    unsigned long equilibrium_state, Matrix* mat) {
+    char filename[512];
+    // Crear el nombre del archivo con el formato plate###-k.bin
+    snprintf(filename, sizeof(filename), "plate%03lu-%lu.bin", plate_number,
+    equilibrium_state);
+    char filepath[1024];
+    snprintf(filepath, sizeof(filepath), "%s/%s", directory, filename);
+    FILE* file = fopen(filepath, "wb");
+    if (!file) {
+        fprintf(stderr, "Error al abrir el archivo para escritura: %s\n",
+            filepath);
+        return false;
+    }
+    // Escribir R y C como los primeros 16 bytes
+    if (fwrite(&mat->rows, sizeof(unsigned long), 1, file) != 1 ||
+        fwrite(&mat->cols, sizeof(unsigned long), 1, file) != 1) {
+        fprintf(stderr, "Error al escribir las dimensiones en el archivo\n");
+        fclose(file);
+        return false;
+    }
+    // Escribir los datos de la matriz
+    for (unsigned long i = 0; i < mat->rows; i++) {
+        if (fwrite(mat->data[i], sizeof(double), mat->cols, file) !=
+            mat->cols) {
+            fprintf(stderr, "Error al escribir la fila %lu de la matriz\n", i);
+            fclose(file);
+            return false;
+        }
+    }
+    fclose(file);
+    printf("Archivo de equilibrio guardado como: %s\n", filename);
+    return true;
+}
+
 // Funcion para inicia una matriz extra para guardar k+1
 Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
     Matrix* matrixk1 = (Matrix*)malloc(sizeof(Matrix));
@@ -76,13 +112,6 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
         }
     }
     return matrixk1;
-}
-
-// Funcion para guardar la matriz resultante en un archivo
-bool save_result_matrix(const char* directory, const char* filename,
-    Matrix* mat) {
-    // Investirgar como hacer un tvs
-    return true;
 }
 
 // Función para copiar una matriz a otra

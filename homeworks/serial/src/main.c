@@ -16,6 +16,7 @@ int main(int argc, char *argv[]) {
     // Obtener nombre del archivo de trabajo y directorio de datos
     char *job_filename = argv[1];
     char *data_directory = argv[2];
+    const char* output_dir = "./output";
 
     // Estructura para almacenar las simulaciones
     SimulationSet set;
@@ -68,6 +69,13 @@ int main(int argc, char *argv[]) {
             printf("  Estado final de la lámina:\n");
             if (result.final_state) {
                 print_matrix(result.final_state);
+                // Guardar el estado final en un archivo binario
+                if (save_result_matrix(output_dir, i + 1, result.states_k,
+                    result.final_state)) {
+                    printf("Matriz de equilibrio guardada correctamente.\n");
+                } else {
+                    printf("Error al guardar la matriz de equilibrio.\n");
+                }
                 free_matrix(result.final_state);
             }
         } else {
