@@ -110,7 +110,7 @@ int read_matrix_file(const char* directory, const char* filename,
          if (fread(matrix->data[i], sizeof(double), matrix->cols, file)
          != matrix->cols) {
             printf(
-                "Error: No se pudieron leer las stemperatura para la fila %lu\n"
+                "Error: No se pudieron leer las temperatura para la fila %lu\n"
                 , i);
              // Liberar memoria ya asignada
              for (unsigned long j = 0; j < matrix->rows; j++) {

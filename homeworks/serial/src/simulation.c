@@ -1,4 +1,4 @@
-// Copyright <2025>
+// Copyright <2025> <Stephannie Montanaro>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,6 +7,44 @@
 #include <math.h>
 #include "../include/file_reader.h"
 #include "../include/simulation.h"
+
+// Funcion para inicia una matriz extra para guardar k+1
+Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
+    Matrix* matrixk1 = (Matrix*)malloc(sizeof(Matrix));
+    if (!matrixk1) {
+        return NULL;
+    }
+
+    // Misma cantidad de filas y comunas que la anterior
+    matrixk1->rows = rows;
+    matrixk1->cols = cols;
+    // Asignar memoria para las filas
+    matrixk1->data = (double**)malloc(rows * sizeof(double*));
+    // Si no se pudo guardar memoria
+    if (!matrixk1->data) {
+        free(matrixk1);
+        return NULL;
+    }
+    // Guardar memoria para las columnas de cada fila
+    for (unsigned long i = 0; i < rows; i++) {
+        matrixk1->data[i] = (double*)malloc(cols * sizeof(double));
+        // Si no se pudo guardar memoria
+        if (!matrixk1->data[i]) {
+            // Liberar memoria ya guardada
+            for (unsigned long j = 0; j < i; j++) {
+                free(matrixk1->data[j]);
+            }
+            free(matrixk1->data);
+            free(matrixk1);
+            return NULL;
+        }
+        // Inicializar a cero (podria usar un calloc desde el inicio :/)
+        for (unsigned long j = 0; j < cols; j++) {
+            matrixk1->data[i][j] = 0.0;
+        }
+    }
+    return matrixk1;
+}
 
 // Funcion para inicia una matriz extra para guardar k+1
 bool simulation_step(Matrix* current, Matrix* next, double time_step,
@@ -30,7 +68,7 @@ bool simulation_step(Matrix* current, Matrix* next, double time_step,
             // Verificar si se llego al equilibrio
             // Si la diferencia entre Ti,jk+1 y Ti,jk es mayor a e
             if (fabs(new_temp - current->data[i][j]) >
-            equilibrium_sensitivity) {
+                equilibrium_sensitivity) {
                 equilibrium_reached = false;
             }
             // Actualizar la temperatura en la matriz siguiente
@@ -74,44 +112,6 @@ bool save_result_matrix(const char* directory, unsigned long plate_number,
     fclose(file);
     printf("Archivo de equilibrio guardado como: %s\n", filename);
     return true;
-}
-
-// Funcion para inicia una matriz extra para guardar k+1
-Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
-    Matrix* matrixk1 = (Matrix*)malloc(sizeof(Matrix));
-    if (!matrixk1) {
-        return NULL;
-    }
-
-    // Misma cantidad de filas y comunas que la anterior
-    matrixk1->rows = rows;
-    matrixk1->cols = cols;
-    // Asignar memoria para las filas
-    matrixk1->data = (double**)malloc(rows * sizeof(double*));
-    // Si no se pudo guardar memoria
-    if (!matrixk1->data) {
-        free(matrixk1);
-        return NULL;
-    }
-    // Guardar memoria para las columnas de cada fila
-    for (unsigned long i = 0; i < rows; i++) {
-        matrixk1->data[i] = (double*)malloc(cols * sizeof(double));
-        // Si no se pudo guardar memoria
-        if (!matrixk1->data[i]) {
-            // Liberar memoria ya guardada
-            for (unsigned long j = 0; j < i; j++) {
-                free(matrixk1->data[j]);
-            }
-            free(matrixk1->data);
-            free(matrixk1);
-            return NULL;
-        }
-        // Inicializar a cero (podria usar un calloc desde el inicio :/)
-        for (unsigned long j = 0; j < cols; j++) {
-            matrixk1->data[i][j] = 0.0;
-        }
-    }
-    return matrixk1;
 }
 
 // Función para copiar una matriz a otra
