@@ -1,5 +1,5 @@
 // Copyright 2021 Jeisson Hidalgo <jeisson.hidalgo@ucr.ac.cr> CC-BY 4.0
-
+#define _POSIX_C_SOURCE 199506L
 #include <assert.h>
 #include <inttypes.h>
 #include <pthread.h>
@@ -11,7 +11,8 @@
 
 // thread_shared_data_t
 typedef struct shared_data {
-  uint64_t next_thread;
+  uint64_t position;
+  pthread_mutex_t can_access_position;
   uint64_t thread_count;
 } shared_data_t;
 
@@ -24,7 +25,7 @@ typedef struct private_data {
 /**
  * @brief ...
  */
-void* greet(void* data);
+void* race(void* data);
 int create_threads(shared_data_t* shared_data);
 
 // procedure main(argc, argv[])
@@ -43,21 +44,28 @@ int main(int argc, char* argv[]) {
 
   shared_data_t* shared_data = (shared_data_t*)calloc(1, sizeof(shared_data_t));
   if (shared_data) {
-    shared_data->next_thread = 0;
-    shared_data->thread_count = thread_count;
+    shared_data->position = 0;
+    error = pthread_mutex_init(&shared_data->can_access_position, /*attr*/NULL);
+    if (error == EXIT_SUCCESS) {
+      shared_data->thread_count = thread_count;
 
-    struct timespec start_time, finish_time;
-    clock_gettime(CLOCK_MONOTONIC, &start_time);
+      struct timespec start_time, finish_time;
+      clock_gettime(CLOCK_MONOTONIC, &start_time);
 
-    error = create_threads(shared_data);
+      error = create_threads(shared_data);
 
-    clock_gettime(CLOCK_MONOTONIC, &finish_time);
-    double elapsed_time = finish_time.tv_sec - start_time.tv_sec +
-      (finish_time.tv_nsec - start_time.tv_nsec) * 1e-9;
+      clock_gettime(CLOCK_MONOTONIC, &finish_time);
+      double elapsed_time = finish_time.tv_sec - start_time.tv_sec +
+        (finish_time.tv_nsec - start_time.tv_nsec) * 1e-9;
 
-    printf("Execution time: %.9lfs\n", elapsed_time);
+      printf("Execution time: %.9lfs\n", elapsed_time);
 
-    free(shared_data);
+      pthread_mutex_destroy(&shared_data->can_access_position);
+      free(shared_data);
+    } else {
+      fprintf(stderr, "Error: could not init mutex\n");
+      return 13;
+    }
   } else {
     fprintf(stderr, "Error: could not allocate shared data\n");
     return 12;
@@ -79,7 +87,7 @@ int create_threads(shared_data_t* shared_data) {
       private_data[thread_number].thread_number = thread_number;
       private_data[thread_number].shared_data = shared_data;
       // create_thread(greet, thread_number)
-      error = pthread_create(&threads[thread_number], /*attr*/ NULL, greet
+      error = pthread_create(&threads[thread_number], /*attr*/ NULL, race
         , /*arg*/ &private_data[thread_number]);
       if (error == EXIT_SUCCESS) {
       } else {
@@ -109,22 +117,24 @@ int create_threads(shared_data_t* shared_data) {
 }
 
 // procedure greet:
-void* greet(void* data) {
+void* race(void* data) {
   assert(data);
   private_data_t* private_data = (private_data_t*) data;
   shared_data_t* shared_data = private_data->shared_data;
 
-  // Wait until it is my turn
-  while (shared_data->next_thread < private_data->thread_number) {
-    // busy-waiting
-  }  // end while
-
+  // lock(can_access_position)
+  pthread_mutex_lock(&shared_data->can_access_position);
+  // race condition/data race/condiciÃ³n de carrera:
+  // modificaciÃ³n concurrente de memoria compartida
+  // position := position + 1
+  ++shared_data->position;
+  // my_position := position
+  uint64_t my_position = shared_data->position;
   // print "Hello from secondary thread"
-  printf("Hello from secondary thread %" PRIu64 " of %" PRIu64 "\n"
-    , private_data->thread_number, shared_data->thread_count);
+  printf("Thread %" PRIu64 "/%" PRIu64 ": I arrived at position %" PRIu64 "\n"
+    , private_data->thread_number, shared_data->thread_count, my_position);
 
-  // Allow subsequent thread to do the task
-  ++shared_data->next_thread;
-
+  // unlock(can_access_position)
+  pthread_mutex_unlock(&shared_data->can_access_position);
   return NULL;
 }  // end procedure

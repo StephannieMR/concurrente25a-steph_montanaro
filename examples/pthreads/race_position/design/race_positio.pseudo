@@ -1,5 +1,6 @@
 procedure main(argc, argv[])
-  shared next_thread := 0
+  shared position := 0
+  shared can_access_position := create_mutex()
   shared thread_count := integer(argv[1])
   for thread_number := 0 to thread_count do
     create_thread(greet, thread_number) // thread team
@@ -7,14 +8,11 @@ procedure main(argc, argv[])
   print "Hello from main thread"
 end procedure
 
-procedure greet(thread_number)
-  // Wait until it is my turn
-  while next_thread < thread_number do
-    // busy-wait
-  end while
-
-  print "Hello from secondary thread", thread_number, " of ", thread_count
-
-  // Allow subsequent thread to do the task
-  next_thread := next_thread + 1
+procedure race(thread_number)
+  lock(can_access_position)
+  position := position + 1
+  declare my_position := position
+  print "Thread ", thread_number, "/", thread_count ": I arrived at position ",
+    my_position
+  unlock(can_access_position)
 end procedure
