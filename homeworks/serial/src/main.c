@@ -19,6 +19,12 @@ int main(int argc, char *argv[]) {
     char *data_directory = argv[2];
     const char* output_dir = "./output";
 
+    if (mkdir("output", 0777) == -1) {
+        // Si ocurre un error, imprimimos un mensaje
+        perror("Error al crear la carpeta output");
+        return -1;
+    }
+    
     // Estructura para almacenar las simulaciones
     SimulationSet set;
 
