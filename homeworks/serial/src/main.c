@@ -19,12 +19,13 @@ int main(int argc, char *argv[]) {
     char *data_directory = argv[2];
     const char* output_dir = "./output";
 
-    if (mkdir("output", 0777) == -1) {
-        // Si ocurre un error, imprimimos un mensaje
-        perror("Error al crear la carpeta output");
-        return -1;
+    // Asegurar que el directorio de salida existe
+    if (ensure_directory_exists(output_dir) != 0) {
+        fprintf(stderr, "Error: No se pudo crear el directorio de salida %s\n",
+            output_dir);
+        return EXIT_FAILURE;
     }
-    
+
     // Estructura para almacenar las simulaciones
     SimulationSet set;
 
@@ -68,8 +69,8 @@ int main(int argc, char *argv[]) {
         Matrix plate;
         if (read_matrix_file(data_directory,
             set.simulations[i].initial_plate_filename, &plate)) {
-            print_matrix_info(&plate);
-            print_matrix(&plate);
+            // print_matrix_info(&plate);
+            // print_matrix(&plate);
             printf("\n");
             // Liberar la memoria de la matriz
             for (unsigned long j = 0; j < plate.rows; j++) {
@@ -88,7 +89,7 @@ int main(int argc, char *argv[]) {
                 result.states_k);
             printf("  Estado final de la lámina:\n");
             if (result.final_state) {
-                print_matrix(result.final_state);
+                // print_matrix(result.final_state);
                 // Guardar el estado final en un archivo binario
                 if (save_result_matrix(output_dir, i + 1, result.states_k,
                     result.final_state)) {

@@ -175,8 +175,9 @@ SimulationResult run_simulation(SimulationConfig* config,
     // temp es una matriz temporal para no ensuciar la k+1
     // tal vez deberia considerar hacerlo directamente por memoria :/
     Matrix* temp;
-    unsigned int max_states = 10000;  // Prevenir que sea infinito
-    for (result.states_k = 0; result.states_k < max_states; result.states_k++) {
+    // While en lugar de un for para no limitar la cantidad de simulaciones
+    result.states_k = 0;  // Inicializar en 0
+    while (true) {  // Bucle infinito que solo se rompe al alcanzar equilibrio
         // Se pasa de k a k+1
         bool equilibrium = simulation_step(
             current_state, next_state,
@@ -188,10 +189,11 @@ SimulationResult run_simulation(SimulationConfig* config,
         temp = current_state;
         current_state = next_state;
         next_state = temp;
+        // Incrementar el contador
+        result.states_k++;
         // Si se ha alcanzado el equilibrio, terminar la simulación
         if (equilibrium) {
             result.equilibrium = true;
-            result.states_k++;
             break;
         }
     }

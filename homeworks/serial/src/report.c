@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
+#include <sys/stat.h>
+#include <errno.h>
 
 char* format_time(const time_t seconds, char* text, const size_t capacity) {
     assert(text);
@@ -16,6 +18,28 @@ char* format_time(const time_t seconds, char* text, const size_t capacity) {
     snprintf(text, capacity, "%04d/%02d/%02d\t%02d:%02d:%02d", gmt.tm_year - 70,
         gmt.tm_mon, gmt.tm_mday - 1, gmt.tm_hour, gmt.tm_min, gmt.tm_sec);
     return text;
+}
+
+int ensure_directory_exists(const char* dir_path) {
+    struct stat st = {0};
+    // Verificar si el directorio ya existe
+    if (stat(dir_path, &st) == -1) {
+        // El directorio no existe, intentar crearlo
+        #ifdef _WIN32
+            // En Windows
+            int result = mkdir(dir_path);
+        #else
+            // En sistemas UNIX/Linux o Mac
+            int result = mkdir(dir_path, 0755);
+        #endif
+        if (result != 0) {
+            fprintf(stderr, "Error al crear el directorio %s: %s\n",
+                    dir_path, strerror(errno));
+            return -1;
+        }
+        printf("Directorio creado: %s\n", dir_path);
+    }
+    return 0;
 }
 
 int generate_report(int job_number, const SimulationSet* set,

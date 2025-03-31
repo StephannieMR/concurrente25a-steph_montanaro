@@ -16,6 +16,9 @@
  */
 char* format_time(const time_t seconds, char* text, const size_t capacity);
 
+// Funcion para verificar si un directorio existe y crearlo si no
+int ensure_directory_exists(const char* dir_path);
+
 int generate_report(int job_number, const SimulationSet* set,
     int sim_count, const int* equilibrium_steps);
 
