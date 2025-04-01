@@ -16,9 +16,25 @@
  */
 char* format_time(const time_t seconds, char* text, const size_t capacity);
 
-// Funcion para verificar si un directorio existe y crearlo si no
+/**
+ * @brief Verifica si un directorio existe y lo crea si no.
+ * 
+ * @param dir_path Ruta del directorio a verificar o crear.
+ * @return 0 si el directorio ya existe o se creó correctamente, -1 en caso 
+ * de error.
+ */
 int ensure_directory_exists(const char* dir_path);
 
+/**
+ * @brief Genera un informe basado en los datos de simulación.
+ * 
+ * @param job_number Número de trabajo asociado a la simulación.
+ * @param set Conjunto de simulaciones a incluir en el informe.
+ * @param sim_count Cantidad de simulaciones en el conjunto.
+ * @param equilibrium_steps Arreglo con los pasos en que cada simulación alcanzó
+ * el equilibrio.
+ * @return 0 si el informe se generó correctamente, -1 en caso de error.
+ */
 int generate_report(int job_number, const SimulationSet* set,
     int sim_count, const int* equilibrium_steps);
 
