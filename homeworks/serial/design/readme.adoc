@@ -1,4 +1,10 @@
 = Diseño de solución
+:experimental:
+:nofooter:
+:sectnums:
+:stem: latexmath
+:toc:
+:xrefstyle: short
 
 == Flujo del diseño:
 A continuación, se describe el flujo principal y simplificado de ejecución del programa paso a paso:
@@ -31,3 +37,8 @@ A continuación, se describe el flujo principal y simplificado de ejecución del
 El objetivo de este diagrama es ejemplificar el flujo detallado anteriormente y mostrar de manera visual cómo se conectan los diferentes módulos del programa para realizar la simulación, además incluye los registros de datos y funciones de cada uno:
 
 image::../design/diagrams/Mem-UML-Design.drawio.svg[alt="Diagrama de la simulación"]
+
+== Pseudocódigo
+Este proyecto ha pasado por varios diseños antes de llegar al actual, sin embargo, el actual está basado en una más simplificado que trataba de abarcar las mismas funcionalidades en menos módulos, lo cual no permite tanta modularización y podría ser un problema para la escalabilidad.
+
+El pseudocódigo de este diseño simplificado que sirvió como guía para construir el código actual se encuentra en link:pseudo[Pseudo].
