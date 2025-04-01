@@ -1,7 +1,6 @@
-= Project name
+= Transferencia de calor ( version serial)
 :experimental:
 :nofooter:
-:source-highlighter: pygments
 :sectnums:
 :stem: latexmath
 :toc:
@@ -9,47 +8,69 @@
 
 
 [[problem_statement]]
-== Problem statement
+== Planteamiento del problema
 
-#Analysis: Describe the problem to be solved#
+En la presente tarea se genera una simulación de transferencia de calor en una lámina por medio de un modelo teórico. Este programa busca crear una simulación que ayude a encontrar el momento de equilibrio térmico en una lámina a la que se le inyecta calor constante por el borde.
 
-Input example:
+Para efectos de esta simulación, se parte de que la lámina tiene forma rectangular y es de un solo material, dicha lámina será dividida en cuadrados de igual tamaño (ancho y alto h) donde cada uno de se les considera como una celda que tiene una temperatura en un momento específico.
 
-[source]
-----
-include::tests/input001.txt[]
-----
+Cuando se le inyecta calor a la lámina, la temperatura de esta va cambiando conforme pasa el tiempo(Δt) debido a que la energía se transfiere de una área más caliente a una más fría; cada que hay un cambio significativo de las temperaturas en un tiempo(Δt) se le llamará como instante o estado(k). Para aproximar la temperatura del estado(k) siguiente de la celda se puede utilizar la información del estado actual de cada una de sus celdas vecinas formando una cruz y siguiendo la relación:
 
-Output example:
+[latexmath]
+++++
+T_{i,j}^{k+1} = T_{i,j}^{k} + \frac{\Delta t \cdot \alpha}{h^2} \left( T_{i+1,j}^{k} + T_{i-1,j}^{k} + T_{i,j+1}^{k} + T_{i,j-1}^{k} - 4T_{i,j}^{k} \right)
+++++
 
-[source]
-----
-include::tests/output001.txt[]
-----
+Esta se puede interpretar como que la temperatura que tendrá la celda en el estado(k) siguiente es el resultado de la temperatura que la celda tenía en el estado actual más la pérdida o ganancia de energía que la celda haya sufrido con sus inmediaciones durante ese período de tiempo(Δt).  Esta expresión también toma en cuenta la difusividad térmica(α) del material del que está hecha la lámina, es decir, la calidad conductora de energía del material, y la área de cada una de las celdas (h^2).
+
+La simulación inicia al instante(k) cero y continúa hasta que se haya logrado un punto de equilibrio, lo cual ocurre cuando el calor se ha estabilizado en la lámina. Para encontrar el punto de equilibrio se tiene la variable épsilon(ε) que representa el mínimo de cambio de temperatura significativo en la lámina. Cada vez que se pasa de un estado al siguiente se saca la diferencia entre la temperatura actual y la siguiente, si al menos una de todas las celdas que conforman la lámina tiene una diferencia mayor a épsilon(ε) se continúa con el cálculo del siguiente estado, en caso contrario se llegó al punto de equilibrio y termina la simulación. 
+
+Este modelo es sensible a los parámetros y combinación de valores. Para que se acerque más a la realidad se debe de usar más celdas, dicho de otro modo, es dividir en más cuadrados( de tamaño h) la lámina y que el tiempo(Δt) que pasa entre cada estado(k) sea lo más pequeño posible.
 
 [[design]]
-== Design of solution
-
-#See the link:design/readme.adoc[design/] folder for an overall design of the solution.#
-
+== Diseño de solución
+Los detalles sobre el desarrollo y diseño del programa se encuentra en link:design/readme.adoc[design/readme.adoc]
 
 [[user_manual]]
-== User manual
+== Manual de usuario
 
 [[build]]
 === Build
+Para copilar este programa se recomienda hacer uso del Makefile incluido, pues se encarga de copilar todos los modulos necesarios.
 
-#Describe how to compile your solution.#
+Para usarlo solo se debe de:
+
+1. Abrir una terminal
+2. Navegar hasta el proyecto
+
+    ../concurrente25a-steph_montanaro/homeworks/serial/
+
+3. Ejecutar el comando para copilar
+
+[source]
+make
+
 
 [[usage]]
 === Usage
+Una vez copilado el proyecto se puede ejecutar de las siguientes forma:
 
-#Describe how to run your solution, e.g: arguments. Provide examples.#
+- Opción directa:
+[source]
+bin/serial <archivo_trabajo> <directorio_datos>
 
+- Opción utilizando Makefile:
+[source]
+make run ARGS="<archivo_trabajo> <directorio_datos>"
+
+Donde _<archivo_trabajo>_ es el nombre del archivo de trabajo que se va utilizar para la simulación y _<directorio_datos>_ es el nombre del directorio que contiene el archivo de trabajo .txt y los archivos .bin de los estados iniciales de las láminas a utilizar en la simulación.
+
+Por ejemplo, de manera base este programa contiene una carpeta _jobs_ que contiene un archivo de trabajo y 2 láminas, para poder usarlas para ejecutar la simulación se peude utilizar uno de los siguientes comandos:
+
+[source]
+bin/serial job001.txt jobs
+make run ARGS="job001.txt jobs"
 
 [[credits]]
-== Credits
+== Creditos y referencias
 
-#Provide your contact information.#
-
-#Give credit to authors of libraries, images, sounds, or any resource you used.#
