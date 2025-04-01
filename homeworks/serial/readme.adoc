@@ -16,10 +16,7 @@ Para efectos de esta simulación, se parte de que la lámina tiene forma rectang
 
 Cuando se le inyecta calor a la lámina, la temperatura de esta va cambiando conforme pasa el tiempo(Δt) debido a que la energía se transfiere de una área más caliente a una más fría; cada que hay un cambio significativo de las temperaturas en un tiempo(Δt) se le llamará como instante o estado(k). Para aproximar la temperatura del estado(k) siguiente de la celda se puede utilizar la información del estado actual de cada una de sus celdas vecinas formando una cruz y siguiendo la relación:
 
-[latexmath]
-++++
-T_{i,j}^{k+1} = T_{i,j}^{k} + \frac{\Delta t \cdot \alpha}{h^2} \left( T_{i+1,j}^{k} + T_{i-1,j}^{k} + T_{i,j+1}^{k} + T_{i,j-1}^{k} - 4T_{i,j}^{k} \right)
-++++
+stem:[T_{i,j}^{k+1} = T_{i,j}^{k} + \frac{\Delta t \cdot \alpha}{h^2} \left( T_{i+1,j}^{k} + T_{i-1,j}^{k} + T_{i,j+1}^{k} + T_{i,j-1}^{k} - 4T_{i,j}^{k} \right)]
 
 Esta se puede interpretar como que la temperatura que tendrá la celda en el estado(k) siguiente es el resultado de la temperatura que la celda tenía en el estado actual más la pérdida o ganancia de energía que la celda haya sufrido con sus inmediaciones durante ese período de tiempo(Δt).  Esta expresión también toma en cuenta la difusividad térmica(α) del material del que está hecha la lámina, es decir, la calidad conductora de energía del material, y la área de cada una de las celdas (h^2).
 
@@ -35,7 +32,7 @@ Los detalles sobre el desarrollo y diseño del programa se encuentra en link:des
 == Manual de usuario
 
 [[build]]
-=== Build
+=== Copilación
 Para copilar este programa se recomienda hacer uso del Makefile incluido, pues se encarga de copilar todos los modulos necesarios.
 
 Para usarlo solo se debe de:
@@ -50,9 +47,8 @@ Para usarlo solo se debe de:
 [source]
 make
 
-
 [[usage]]
-=== Usage
+=== Uso
 Una vez copilado el proyecto se puede ejecutar de las siguientes forma:
 
 - Opción directa:
@@ -70,6 +66,20 @@ Por ejemplo, de manera base este programa contiene una carpeta _jobs_ que contie
 [source]
 bin/serial job001.txt jobs
 make run ARGS="job001.txt jobs"
+
+[[result]]
+=== Resultados
+Este programa, al ejecutarse, genera un archivo .tvs con un reporte de las simulaciones realizadas, muestra información importante como:
+
+- Nombre del archivo que contiene la lamina en el estado resultante
+- Duracion de cada etapa en segundos
+- Difusividad termica
+- Alto y ancho de las celdas
+- Sensibilidad del punto de equilibrio
+- Cantidad de estados k que transcurrieron hasta llegar al equilibrio
+- Tiempo transcurrido hasta llegar al equilibrio
+
+Ademas crea y/o guarda en el directorio _/output_ archivo(s) .bin con las temepraturas que tiene la lámina al momento de alcanzar el punto de equilibrio.
 
 [[credits]]
 == Creditos y referencias
