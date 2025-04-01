@@ -1,0 +1,33 @@
+= Diseño de solución
+
+== Flujo del diseño:
+A continuación, se describe el flujo principal y simplificado de ejecución del programa paso a paso:
+
+1. Lectura de Datos:
+
+* Se lee el archivo de trabajo (job###.txt) usando `read_job_file()`.
+
+* Para cada simulación, se lee la matriz inicial desde el .bin usando `read_matrix_file()`.
+
+2. Ejecución de la Simulación:
+
+* Se inicia el cálculo de transferencia de calor con `run_simulation()`.
+
+* La simulación se ejecuta en bucle hasta que se alcance el equilibrio, cada paso de un estado a otro lo hace `simulation_step()`.
+
+3. Generación del Reporte:
+
+* Una vez alcanzado el equilibrio, se llama a `generate_report()`.
+
+* Se crea un archivo de reporte (job###.tsv) con los resultados.
+
+* Se guarda el estado final de la lámina en un archivo binario (plate###-k.bin).
+
+4. Finalización:
+
+* Se liberan todos los recursos asignados a la memoria.
+
+=== Diagrama de memoria y UML 
+El objetivo de este diagrama es ejemplificar el flujo detallado anteriormente y mostrar de manera visual cómo se conectan los diferentes módulos del programa para realizar la simulación, además incluye los registros de datos y funciones de cada uno:
+
+image::../design/diagrams/Mem-UML-Design.drawio.svg[alt="Diagrama de la simulación"]
