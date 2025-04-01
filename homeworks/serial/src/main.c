@@ -91,7 +91,8 @@ int main(int argc, char *argv[]) {
             if (result.final_state) {
                 // print_matrix(result.final_state);
                 // Guardar el estado final en un archivo binario
-                if (save_result_matrix(output_dir, i + 1, result.states_k,
+                if (save_result_matrix(output_dir,
+                    config->initial_plate_filename, result.states_k,
                     result.final_state)) {
                     printf("Matriz de equilibrio guardada correctamente.\n");
                     // Cantidad de estados antes del equilibrio

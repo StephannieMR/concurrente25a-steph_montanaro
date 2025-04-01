@@ -79,11 +79,20 @@ bool simulation_step(Matrix* current, Matrix* next, double time_step,
 }
 
 // Funcion para guardar la matriz resultante en formato plate###-k.bin
-bool save_result_matrix(const char* directory, unsigned long plate_number,
-    unsigned long equilibrium_state, Matrix* mat) {
-    char filename[512];
-    // Crear el nombre del archivo con el formato plate###-k.bin
-    snprintf(filename, sizeof(filename), "plate%03lu-%lu.bin", plate_number,
+bool save_result_matrix(const char* directory,
+    const char* initial_plate_filename, unsigned long equilibrium_state,
+    Matrix* plate) {
+    char basename[256] = {0};
+    char filename[512] = {0};
+
+    strncpy(basename, initial_plate_filename, sizeof(basename) - 1);
+    char* extension = strstr(basename, ".bin");
+    if (extension) {
+        *extension = '\0';  // Eliminar la extensión .bin
+    }
+
+    // Crear el nombre del archivo con el formato nombreBase-k.bin
+    snprintf(filename, sizeof(filename), "%s-%lu.bin", basename,
     equilibrium_state);
     char filepath[1024];
     snprintf(filepath, sizeof(filepath), "%s/%s", directory, filename);
@@ -94,16 +103,16 @@ bool save_result_matrix(const char* directory, unsigned long plate_number,
         return false;
     }
     // Escribir R y C como los primeros 16 bytes
-    if (fwrite(&mat->rows, sizeof(unsigned long), 1, file) != 1 ||
-        fwrite(&mat->cols, sizeof(unsigned long), 1, file) != 1) {
+    if (fwrite(&plate->rows, sizeof(unsigned long), 1, file) != 1 ||
+        fwrite(&plate->cols, sizeof(unsigned long), 1, file) != 1) {
         fprintf(stderr, "Error al escribir las dimensiones en el archivo\n");
         fclose(file);
         return false;
     }
     // Escribir los datos de la matriz
-    for (unsigned long i = 0; i < mat->rows; i++) {
-        if (fwrite(mat->data[i], sizeof(double), mat->cols, file) !=
-            mat->cols) {
+    for (unsigned long i = 0; i < plate->rows; i++) {
+        if (fwrite(plate->data[i], sizeof(double), plate->cols, file) !=
+            plate->cols) {
             fprintf(stderr, "Error al escribir la fila %lu de la matriz\n", i);
             fclose(file);
             return false;

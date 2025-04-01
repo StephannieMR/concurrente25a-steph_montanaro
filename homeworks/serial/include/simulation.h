@@ -23,8 +23,8 @@ bool simulation_step(Matrix* current, Matrix* next, double time_step,
     double equilibrium_sensitivity);
 
 // Funcion para guardar la matriz resultante en un archivo tsv
-bool save_result_matrix(const char* directory, unsigned long plate_number,
-    unsigned long equilibrium_state, Matrix* mat);
+bool save_result_matrix(const char* directory, const char* initial_plate_filename,
+    unsigned long equilibrium_state, Matrix* plate);
 
 // Funcion para copiar una matriz a otra
 void copy_matrix(Matrix* dest, Matrix* src);
