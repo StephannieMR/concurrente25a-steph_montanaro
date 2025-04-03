@@ -55,3 +55,24 @@ Sugerencia: si hay varios compañeros(as) trabajando el mismo ejercicio en el la
 Cree una gráfica donde el eje-x son las duraciones dadas por argumento al programa. El eje-y son los tiempos de ejecución de los programas. El gráfico tendrá dos series, una para la espera constante y otra para la espera pseudoaleatoria.
 
 Agregue la gráfica al readme.md del ejercicio y una discusión de a lo sumo dos párrafos. Indique cuál fue el mejor tiempo máximo de espera obtenido y los efectos de disminuir o incrementarlo. Conjeture y trate de explicar por qué ocurre este comportamiento. Finalmente indique si la espera activa con retraso es una solución óptima, y en caso negativo, provea una idea que pueda lograr este ideal.
+
+== Descripción
+En este programa se implementa un sistema de hilos donde cada hilo tiene la tarea de saludar en orden secuencial, es decir, controlando el indeterminismo de los hilos, para lograrlo se hizo uso de una espera activa, un ciclo que hace un a un hilo de ejecución esperar repetitivamente hasta que la condición se haga falsa. El programa se puede configurar desde la línea de comandos de tal manera que utilice un retraso constante o pseudoaleatoria.
+
+=== Comparación de esperas
+Para poder dimensionar mejor el problema y probar si los retrasos ayudan o no a mejorar el tiempo de ejecución de una espera activa se hizo ejecuciones con distintos tiempos en microsegundos para una cantidad de 2^12 hilos y con tiempos de retraso constantes y pseudoaleatorios, las mediciones se hicieron en un equipo con procesador Intel Xeon a 2.10GHz con 16 núcleos y con 32Gib de memoria RAM, los resultados fueron:
+
+[cols="^1,^2,^2", options="header"]
+|===
+| Retraso (us) | Retraso Constante (s) | Retraso Pseudoaleatorio (s)
+
+| 1    |   |
+| 5    |   |
+| 10   |   |
+| 25   |   |
+| 50   |   |
+| 75   |   |
+| 100  |   |
+|===
+
+=== Discución:
