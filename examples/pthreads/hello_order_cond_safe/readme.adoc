@@ -1,0 +1,31 @@
+= 2.8. Seguridad condicional (conditionally safe)
+:experimental:
+:nofooter:
+:source-highlighter: pygments
+:sectnums:
+:stem: latexmath
+:toc:
+:xrefstyle: short
+
+
+[[problem_statement]]
+== Hola mundo ordenado con seguridad condicional
+=== Problem statement
+
+Al igual que Ejemplo 7, haga que los threads saluden siempre en orden. Es decir, si se crean w threads, la salida sea siempre en orden
+
+[source]
+Hello from thread 0 of w
+Hello from thread 1 of w
+Hello from thread 2 of w
+...
+Hello from thread w of w
+
+Evite (si es posible) el control de concurrencia, es decir, trate de usar seguridad condicional (conditionally safe).
+
+[[credits]]
+== Credits
+
+*Copyright 2021 Jeisson Hidalgo <jeisson.hidalgo@ucr.ac.cr> CC-BY 4.0*
+
+link:https://jeisson.ecci.ucr.ac.cr/concurrente/2025a/material/#conditionally_safe[Videos de Seguridad condicional, Profesor Jeisson H.]
