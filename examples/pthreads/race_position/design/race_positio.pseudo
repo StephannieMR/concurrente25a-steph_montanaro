@@ -3,14 +3,17 @@ procedure main(argc, argv[])
   shared can_access_position := create_mutex()
   shared thread_count := integer(argv[1])
   for thread_number := 0 to thread_count do
-    create_thread(greet, thread_number) // thread team
+    create_thread(race, thread_number) // hilos a competir
   end for
   print "Hello from main thread"
 end procedure
 
 procedure race(thread_number)
   lock(can_access_position)
+  // my_position esta inicialmente inicializada en 0 por lo que se hace el
+  // incremento
   position := position + 1
+  // El formato my suele indicar que es una variable privada o locales
   declare my_position := position
   print "Thread ", thread_number, "/", thread_count ": I arrived at position ",
     my_position

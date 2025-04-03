@@ -12,6 +12,7 @@
 // thread_shared_data_t
 typedef struct shared_data {
   uint64_t position;
+  // Se creea el mutex
   pthread_mutex_t can_access_position;
   uint64_t thread_count;
 } shared_data_t;
@@ -45,6 +46,7 @@ int main(int argc, char* argv[]) {
   shared_data_t* shared_data = (shared_data_t*)calloc(1, sizeof(shared_data_t));
   if (shared_data) {
     shared_data->position = 0;
+    // Incializazacioon del mutex, se inica como True
     error = pthread_mutex_init(&shared_data->can_access_position, /*attr*/NULL);
     if (error == EXIT_SUCCESS) {
       shared_data->thread_count = thread_count;
@@ -116,20 +118,37 @@ int create_threads(shared_data_t* shared_data) {
   return error;
 }
 
-// procedure greet:
+// procedure race:
 void* race(void* data) {
   assert(data);
   private_data_t* private_data = (private_data_t*) data;
   shared_data_t* shared_data = private_data->shared_data;
 
+  /* Para evitar una condicion de carrera es necesario el quitar una de las tres
+  condiciones que la generan (modificacion-concurrencia-memoria compartida)
+  En este caso se va a quitar la concurrencia por medio de un mutex */
+  /* Teoricamente los puentes tienen un dueño (onwership) y es quien esta en la
+  region critica y se garantiza que nadie mas va a usar el puente*/
+  // mecanismo de control de concurrencia
+  // Con el mutex esta parte de las instrucciones se vuelve serial
+  // Los hilos se que se quedan esperando estan en una espera inactiva, el
+  // mutex no asegura orden, sigue habiendo indeterminismo
+  // Entrada al puente angosto
   // lock(can_access_position)
   pthread_mutex_lock(&shared_data->can_access_position);
-  // race condition/data race/condiciÃ³n de carrera:
-  // modificaciÃ³n concurrente de memoria compartida
-  // position := position + 1
+  // Si no se hace el mutex hay un condicion de carrera
+  /* race condition/data race/condición de carrera: 
+  ** modificación concurrente de memoria compartida ** */
+  // incremento de la posicion del hilo
+  /* Aveces se vuelve complicado detectar las condiciones de carrera cuando se 
+  empiezan a haaber combiancion de paradigmas */
+  // Se copia la variable compartida a una local
   ++shared_data->position;
   // my_position := position
+  // Se copia la posicion
   uint64_t my_position = shared_data->position;
+  // Se podria hacer en una solo linea
+  // uint64_t my_position = ++shared_data->position;
   // print "Hello from secondary thread"
   printf("Thread %" PRIu64 "/%" PRIu64 ": I arrived at position %" PRIu64 "\n"
     , private_data->thread_number, shared_data->thread_count, my_position);
