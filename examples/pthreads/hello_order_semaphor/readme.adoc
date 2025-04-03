@@ -1,4 +1,4 @@
-= Project name
+= 2.7. Semáforos
 :experimental:
 :nofooter:
 :source-highlighter: pygments
@@ -9,47 +9,23 @@
 
 
 [[problem_statement]]
-== Problem statement
+== Hola mundo ordenado (semáforos)
+=== Problem statement
 
-#Analysis: Describe the problem to be solved#
-
-Input example:
-
-[source]
-----
-include::tests/input001.txt[]
-----
-
-Output example:
+Al igual que Ejemplo 5, haga que los threads saluden siempre en orden. Es decir, si se crean w threads, la salida sea siempre en orden
 
 [source]
-----
-include::tests/output001.txt[]
-----
+Hello from thread 0 of w
+Hello from thread 1 of w
+Hello from thread 2 of w
+...
+Hello from thread w of w
 
-[[design]]
-== Design of solution
-
-#See the link:design/readme.adoc[design/] folder for an overall design of the solution.#
-
-
-[[user_manual]]
-== User manual
-
-[[build]]
-=== Build
-
-#Describe how to compile your solution.#
-
-[[usage]]
-=== Usage
-
-#Describe how to run your solution, e.g: arguments. Provide examples.#
-
+Utilice una colección de semáforos como mecanismo de sincronización (control de concurrencia).
 
 [[credits]]
 == Credits
 
-#Provide your contact information.#
+*Copyright 2021 Jeisson Hidalgo <jeisson.hidalgo@ucr.ac.cr> CC-BY 4.0*
 
-#Give credit to authors of libraries, images, sounds, or any resource you used.#
+link:https://jeisson.ecci.ucr.ac.cr/concurrente/2025a/material/#semaphore[Videos de Semáforos, Profesor Jeisson H.]
