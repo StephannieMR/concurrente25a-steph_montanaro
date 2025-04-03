@@ -39,7 +39,7 @@ link:homeworks/serial/[serial]
 |===
 
 == Glosario
-El objetivo de esta sección es construir un glosario con definicions, explicaciones y ejemplos cortos pero significativos, de tal forma que sirva para repasar rápidamente los conceptos.
+El objetivo de esta sección es construir un glosario con definiciones, explicaciones y ejemplos cortos pero significativos, de tal forma que sirva para repasar rápidamente los conceptos.
 
     1. **Programación serial**: Es donde las tareas se ejecutan una después de otra, SECUENCIAL, primero debe de terminar una tarea antes de poder avanzar a la siguiente.
 
@@ -57,31 +57,30 @@ El objetivo de esta sección es construir un glosario con definicions, explicaci
 
     8. **Memoria privada y compartida**. +
         8.1. **Memoria privada**: Es memoria que unos hilos tiene y otros no, los cambios que se hagan solo afecta a uno y no a los demás, es decir que solo es accesible por un único hilo.
-        8.2. **Memoria compartida**: Se esta compartiendo un dato no duplicándolo, es decir,
+        8.2. **Memoria compartida**: Se está compartiendo un dato no duplicándolo, es decir,
         los cambios que se hagan van a afectar a todos los hilos. Todos en el equipo tienen el mismo dato.
 
     9. **Espera activa**:  es un ciclo que hace a un hilo de ejecución esperar repetitivamente hasta que una condición se haga falsa. Puede consumir en totalidad los recursos de la máquina.
         - Ejemplo:
 
-[source]
-----
-// Wait until it is my turn
-while (next_thread < my_thread_id) {
-    // busy-wait
+        ----
+        // Wait until it is my turn
+        while (next_thread < my_thread_id) {
+            // busy-wait
 
-// Do the ordered-task here
-task()
-// Allow subsequent thread to do the task
-++next_thread;
-----
+        // Do the ordered-task here
+        task()
+        // Allow subsequent thread to do the task
+        ++next_thread;
+        ----
 
-    10. **Condición de carrera**:
+    10. **Condición de carrera**:  modificación concurrente de memoria compartida, es decir, 2 hilos quieren leer y modificar un mismo recurso. Para evitar una condición de carrera es necesario el quitar una de las tres condiciones que la generan(modificación-concurrencia-memoria compartida), ya sea que no sé dé la modificación, quitando la concurrencia haciendo que solo un hilo pueda usar la información a la vez o que ya no sea memoria compartida.
 
-    11. **Control de concurrencia**:
+    11. **Control de concurrencia**: Cuando se usa la concurrencia para evitar una condición de carrera se le llama _"control de concurrencia"_. Todos los mecanismos de control de concurrencias provocan en el sistema operativo la creacion de colas por lo que hay que tener cuidado con la memoria.
 
     12. **Seguridad condicional**:
 
-    13. **Exclusión mutua**:
+    13. **Exclusión mutua**: Solo un hilo va a estar ejecutando la o las instrucciones que se protejan con un mutex (región crítica). Entre más pequeña sea ña región crítica mejor.
 
     14. **Semáforo**:
 
