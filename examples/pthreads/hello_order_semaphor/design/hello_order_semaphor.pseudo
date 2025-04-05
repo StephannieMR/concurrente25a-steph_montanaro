@@ -1,7 +1,12 @@
 procedure main(argc, argv[])
   shared thread_count := integer(argv[1])
+  // Para que los hilos se saluden en orden no basta un solo semaforo,
+  // por lo que se peude hacer un semaforo por hilo (arreglo de semaforos)
+  // inicializados en 0 (rojo), excepto por el del semaforo que tiene permiso de
+  // imprimir (verde)
   shared can_greet as array of thread_count semaphores
   for thread_number := 0 to thread_count do
+    // Inicializar el semaforo por cada hilo
     can_greet[thread_number] := create_semaphore(not thread_number)
     create_thread(greet, thread_number) // thread team
   end for
@@ -9,7 +14,16 @@ procedure main(argc, argv[])
 end procedure
 
 procedure greet(thread_number)
-  wait(can_greet[thread_number])
-  print "Hello from secondary thread", thread_number, " of ", thread_count
-  signal(can_greet[(thread_number + 1) mod thread_count])
+    /* A diferencia de un mutex, el semaforo me permite que varios hilos se
+    ejecuten a la vez */
+    // En lugar de hacer la espera en el CPU, se hace una cola en memoria
+    // wait decrementa
+    wait(can_greet[thread_number])
+    print "Hello from secondary thread", thread_number, " of ", thread_count 
+    // Aumentar e imprimir el hilo que sigue
+    // Una vez termina de imprimir el actual, incrementa el semaforo del
+    // siguiente hilo
+    // Otra forma de hacerlo podria ser con un condicional pero se va a usar
+    // logica modular
+    signal(can_greet[(thread_number + 1) mod thread_count])
 end procedure
