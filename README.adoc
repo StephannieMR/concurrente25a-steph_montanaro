@@ -13,12 +13,17 @@ link:examples/pthreads/hello/[hello] +
 link:examples/pthreads/hello_w/[hello_w] +
 link:examples/pthreads/hello_iw_pri/[hello_iw_pri] +
 link:examples/pthreads/hello_iw_shr/[hello_iw_shr] +
-link:examples/pthreads/hello_order_busywait/[hello_order_busywait] 
+link:examples/pthreads/hello_order_busywait/[hello_order_busywait]
+link:examples/pthreads/race_positon/[race_position]
+link:examples/pthreads/hello_order_semaphor/[hello_order_semaphor]
+link:examples/pthreads/hello_order_cond_safe/[hello_order_cond_safe]
 | 
 link:exercises/pthreads/recursive_hello/[recursive_hello] +
 link:exercises/pthreads/grandma_lottery/[grandma_lottery] +
 link:exercises/pthreads/team_shot_put/[team_shot_put] +
 link:exercises/pthreads/create_thread_team/[create_thread_team]
+link:exercises/pthreads/delayed_busy_wait/[delayed_busy_wait]
+link:exercises/pthreads/delayed_busy_wait/readme.adoc[sem_vs_condsafe]
 | 
 link:homeworks/serial/[serial]
 
@@ -82,7 +87,12 @@ El objetivo de esta sección es construir un glosario con definiciones, explicac
 
     13. **Exclusión mutua**: Solo un hilo va a estar ejecutando la o las instrucciones que se protejan con un mutex (región crítica). Entre más pequeña sea ña región crítica mejor.
 
-    14. **Semáforo**:
+    14. **Semáforo**: Según Dijkstra, un semáforo es un entero que se caracteriza por:
+
+        - Al crearse, se inicializa con un valor entero, pero posteriormente solo puede incrementarse o decrementarse, sin posibilidad de leer su valor actual.
+        - Si al decrementar el semáforo el resultado es negativo, el hilo se bloquea y no puede continuar hasta que se incremente.
+        - Tanto el hilo que incrementa el semáforo como el que fue desbloqueado continúan ejecutándose de manera concurrente. No es posible determinar cuál hilo será desbloqueado si hay varios esperando.
+        - Un valor positivo indica la cantidad de hilos que pueden decrementar el semáforo sin bloquearse. Un valor negativo indica cuántos hilos están bloqueados esperando. Si el valor es cero, no hay hilos esperando, pero un intento de decremento resultará en bloqueo.
 
     15. Barrera.
 
