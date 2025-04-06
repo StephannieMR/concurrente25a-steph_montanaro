@@ -1,4 +1,5 @@
 // Copyright 2021 Jeisson Hidalgo <jeisson.hidalgo@ucr.ac.cr> CC-BY 4.0
+
 #define _POSIX_C_SOURCE 199506L
 #include <assert.h>
 #include <inttypes.h>
@@ -9,10 +10,13 @@
 #include <time.h>
 #include <unistd.h>
 
+// MAxima cantidad de caracteres para el saludo
+// Cosntante/Macro de preprocesador
 #define MAX_GREET_LEN 256
 
 // thread_shared_data_t
 typedef struct shared_data {
+  // Arreglos de saludos en memoria dinamica
   char** greets;
   uint64_t thread_count;
 } shared_data_t;
@@ -45,6 +49,8 @@ int main(int argc, char* argv[]) {
 
   shared_data_t* shared_data = (shared_data_t*)calloc(1, sizeof(shared_data_t));
   if (shared_data) {
+    // Puntero a un arreglo de punteros que apuntan a 256 bytes de caracteres
+    // Por cada hilo yo quiero un puntero
     shared_data->greets = (char**) calloc(thread_count, sizeof(char*));
     shared_data->thread_count = thread_count;
 
@@ -84,10 +90,14 @@ int create_threads(shared_data_t* shared_data) {
   if (threads && private_data) {
     for (uint64_t thread_number = 0; thread_number < shared_data->thread_count
         ; ++thread_number) {
+      // Crear memoria a los saludos de los hilos
       shared_data->greets[thread_number] = (char*)
         malloc(MAX_GREET_LEN * sizeof(char));
+      // Si hay suficiente memoria, si no manejo de error
       if (shared_data->greets[thread_number]) {
         // *shared_data->greets[thread_number] = '\0';
+        // Cadena vacia, una con aritmetica de punteros y la otra con indexacion
+        // En la primera posicion pongo un cero, los demas tienen basura
         shared_data->greets[thread_number][0] = '\0';
         private_data[thread_number].thread_number = thread_number;
         private_data[thread_number].shared_data = shared_data;
@@ -115,14 +125,18 @@ int create_threads(shared_data_t* shared_data) {
       pthread_join(threads[thread_number], /*value_ptr*/ NULL);
     }
 
+    // El hilo prioncipal sera el encargado de imprimir los saludos del arreglo
+    // Recorrer el arreglo e imprimir los saludos
     // for thread_number := 0 to thread_count do
     for (uint64_t thread_number = 0; thread_number < shared_data->thread_count
         ; ++thread_number) {
       // print greets[thread_number]
       printf("%s\n", shared_data->greets[thread_number]);
+      // Liberar datos del arreglo
       free(shared_data->greets[thread_number]);
     }  // end for
 
+    // Liberar memoria
     free(private_data);
     free(threads);
   } else {
@@ -142,6 +156,8 @@ void* greet(void* data) {
 
   // greets[thread_number] := format("Hello from secondary thread"
   // , thread_number, " of ", thread_count)
+  // Guarda el saludo es su memoria, sin afectar al de otros hilos
+  // El buffer de sprintf es solo una cadena de caracteres (arreglo)
   sprintf(shared_data->greets[private_data->thread_number]
     , "Hello from secondary thread %" PRIu64 " of %" PRIu64
     , private_data->thread_number, shared_data->thread_count);

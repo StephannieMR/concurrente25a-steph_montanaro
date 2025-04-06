@@ -1,16 +1,26 @@
+// Evitar tener que usar control de concurrencia
+// Normalemente son los problemas de paralismo de datos lo que permiten cond saf
+/* La idea es que los hilos en lugar de competir por la pantalla, el trabajo de
+imprimir sea delegada a un solo hilo el cual controla el orden */
 procedure main(argc, argv[])
   shared thread_count := integer(argv[1])
+  // Creacion de arreglo de saludos
   shared greets as array of thread_count texts
+  // No hay condicion de carrera, ya que aunque sea memoria compartida,
+  // cada hilo va a tener un espacio en el arreglo para trabajar (mapeo 1:1)
   for thread_number := 0 to thread_count do
     create_thread(greet, thread_number) // thread team
   end for
   print "Hello from main thread"
+  // EL hilo principal recorre el arreglo y imprime lo que guarda
   for thread_number := 0 to thread_count do
     print greets[thread_number]
   end for
 end procedure
 
 procedure greet(thread_number)
+ // En el arreglo solo puedo escribir en un espacio en especifico, thread_number
+ // Es como compartir la memoria compartida en memoria privada
   greets[thread_number] := format("Hello from secondary thread", thread_number
     , " of ", thread_count)
 end procedure
