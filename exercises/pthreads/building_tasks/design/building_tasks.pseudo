@@ -1,6 +1,28 @@
 procedure main(argc, argv[])
+  // Este es un problema de concurrencia de tareas, separacion de asuntos
+  // Patrones de comunicacion entre ejecutantes
+  // Tiempo maximo de duracion por tarea
   shared max_duration := integer(argv[1]) // microseconds
-  declare team := reserve_threads(11)
+  // Creacion del semaforo y su respectiva cola
+  // Empieza en 0 y con cada signal incrementa
+  // Un semaforo por cada tarea y necesita avisar que termino
+  shared walls_ready := semaphore(0)
+  shared exterior_plumbing_ready := semaphore(0)
+  shared roof_ready := semaphore(0)
+  shared exterior_painting_ready := semaphore(0)
+  shared interior_plumbing_ready := semaphore(0)
+  shared electrical_installation_ready := semaphore(0)
+  // shared exterior_finishes_ready := semaphore(0)
+  shared interior_painting_ready := semaphore(0)
+  shared floor_ready := semaphore(0)
+  // shared interior_finishes_ready := semaphore(0)
+
+  // Reservando a memoria para los hilos pero no se crean
+  declare team := reserve_threads(10)
+  // Se crea un hilo, se agrega al equipo y se le asigna tarea
+  // Cada hilo representa a un equipo de trabajadores que van a construir una
+  // parte distinta del edificio
+  // Un hilo no puede hablar con otro hilo directamente
   add_thread(team, walls)
   add_thread(team, exterior_plumbing)
   add_thread(team, roof)
@@ -15,61 +37,117 @@ procedure main(argc, argv[])
 end procedure
 
 procedure walls()
+  // La obra gris no ncesita a esperar a nadie para empezar a trabajar
   print "1.2 walls start"
   sleep(random(max_duration))
   print "1.2 walls finish"
+  // Se le avisa que la obra gris ya termino a plomeria exterior y a techo
+  signal(walls_ready)
+  signal(walls_ready)
 end procedure
 
 procedure exterior_plumbing()
+  // Plomeria exterior espera a que este lista la obra gris
+  wait(walls_ready)
+  // Cuando recibe el aviso de que la obra gris esta completa se pone a trabajar
   print "2.1 exterior plumbing start"
   sleep(random(max_duration))
   print "2.1 exterior plumbing finish"
+  // Se le avisa que la plomeria exterior ya termino a pintura exterior y a
+  // plomeria interior
+  signal(exterior_plumbing_ready, 2)
 end procedure
 
 procedure roof()
+  // Techo espera a que este lista la obra gris
+  wait(walls_ready)
+  // Cuando recibe el aviso de que la obra gris esta completa se pone a trabajar
   print "2.3 roof start"
   sleep(random(max_duration))
   print "2.3 roof finish"
+  // Se le avisa que el techo ya termino a instalación electrica
+  signal(roof_ready)
 end procedure
 
 procedure exterior_painting()
+  // Pintura exterior espera a que este lista la plomeria exterior
+  wait(exterior_plumbing_ready)
+  // Cuando recibe el aviso de que la plomeria exterior esta completa se
+  // pone a trabajar
   print "3.1 exterior painting start"
   sleep(random(max_duration))
   print "3.1 exterior painting finish"
+  // Se le avisa que la pintura exterior ya termino a acabados exteriores
+  signal(exterior_painting_ready)
 end procedure
 
 procedure interior_plumbing()
+  // Plomeria interior espera a que este lista plomeria exterior
+  wait(exterior_plumbing_ready)
+  // Cuando recibe el aviso de que la plomeria exterior esta completa se
+  // pone a trabajar
   print "3.2 interior plumbing start"
   sleep(random(max_duration))
   print "3.2 interior plumbing finish"
+  // Se le avisa que la plomeria interior ya termino a pintura interior
+  signal(interior_plumbing_ready)
 end procedure
 
 procedure electrical_installation()
+  // Instalacion electrica espera a que este listo el techo
+  wait(roof_ready)
+  // Cuando recibe el aviso de que el techo esta completo se
+  // pone a trabajar
   print "3.3 electrical installation start"
   sleep(random(max_duration))
   print "3.3 electrical installation finish"
+  // Se le avisa que la instalacion electrica ya termino a pintura interior
+  signal(electrical_installation_ready)
 end procedure
 
 procedure exterior_finishes()
+  // Acabados exteriores espera a que este listo la pintura exterior
+  wait(exterior_painting_ready)
+  // Cuando recibe el aviso de que la pintura exterior esta completa se
+  // pone a trabajar
   print "4.1 exterior finishes start"
   sleep(random(max_duration))
   print "4.1 exterior finishes finish"
+  // Nadie depende de esta tarea, asi que no avisa a nadie
 end procedure
 
 procedure interior_painting()
+  // La pintura exterior espera a que esten listos la plomeria interior y
+  // la instalacion electrica
+  wait(interior_plumbing_ready)
+  wait(electrical_installation_ready)
+  // Cuando recibe el aviso de que la plomeria interior *Y* la instalacion
+  // electirca esten completas se pone a trabajar
   print "4.3 interior painting start"
   sleep(random(max_duration))
   print "4.3 interior painting finish"
+  // Se le avisa que la pintura interior ya termino a piso
+  signal(interior_painting_ready)
 end procedure
 
 procedure floor()
+  // Piso espera a que este listo la pintura interior
+  wait(interior_painting_ready)
+  // Cuando recibe el aviso de que la pintura interior esta completa se
+  // pone a trabajar
   print "5.3 floor start"
   sleep(random(max_duration))
   print "5.3 floor finish"
+  // Se le avisa que el piso ya termino a acabados interiores
+  signal(floor_ready)
 end procedure
 
 procedure interior_finishes()
+  // Acabados interiores espera a que este listo el piso
+  wait(floor_ready)
+  // Cuando recibe el aviso de que el piso esta completa se pone a trabajar
   print "6.3 interior finishes start"
   sleep(random(max_duration))
   print "6.3 interior finishes finish"
+  // Nadie depende de esta tarea, asi que no avisa a nadie
 end procedure
