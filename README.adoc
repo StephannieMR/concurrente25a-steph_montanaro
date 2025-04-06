@@ -23,6 +23,7 @@ link:exercises/pthreads/grandma_lottery/[grandma_lottery] +
 link:exercises/pthreads/team_shot_put/[team_shot_put] +
 link:exercises/pthreads/create_thread_team/[create_thread_team]
 link:exercises/pthreads/delayed_busy_wait/[delayed_busy_wait]
+link:exercises/pthreads/birthday_pinata/[birthday_pinata]
 link:exercises/pthreads/delayed_busy_wait/readme.adoc[sem_vs_condsafe]
 | 
 link:homeworks/serial/[serial]
