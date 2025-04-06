@@ -9,24 +9,25 @@ Este repositorio contiene ejemplos de clase, ejercicios y tareas de la materia d
 
 | **Pthreads** 
 | 
-link:examples/pthreads/hello/[hello] +
-link:examples/pthreads/hello_w/[hello_w] +
-link:examples/pthreads/hello_iw_pri/[hello_iw_pri] +
-link:examples/pthreads/hello_iw_shr/[hello_iw_shr] +
-link:examples/pthreads/hello_order_busywait/[hello_order_busywait]
-link:examples/pthreads/race_positon/[race_position]
-link:examples/pthreads/hello_order_semaphor/[hello_order_semaphor]
-link:examples/pthreads/hello_order_cond_safe/[hello_order_cond_safe]
+link:examples/pthreads/hello/[2.1. hello] +
+link:examples/pthreads/hello_w/[2.2. hello_w] +
+link:examples/pthreads/hello_iw_pri/[2.3. hello_iw_pri] +
+link:examples/pthreads/hello_iw_shr/[2.4. hello_iw_shr] +
+link:examples/pthreads/hello_order_busywait/[2.5. hello_order_busywait] +
+link:examples/pthreads/race_position/[2.6. race_position] +
+link:examples/pthreads/hello_order_semaphor/[2.7. hello_order_semaphor] +
+link:examples/pthreads/hello_order_cond_safe/[2.8 hello_order_cond_safe]
 | 
-link:exercises/pthreads/recursive_hello/[recursive_hello] +
-link:exercises/pthreads/grandma_lottery/[grandma_lottery] +
-link:exercises/pthreads/team_shot_put/[team_shot_put] +
-link:exercises/pthreads/create_thread_team/[create_thread_team]
-link:exercises/pthreads/delayed_busy_wait/[delayed_busy_wait]
-link:exercises/pthreads/birthday_pinata/[birthday_pinata]
-link:exercises/pthreads/delayed_busy_wait/readme.adoc[sem_vs_condsafe]
+link:exercises/pthreads/recursive_hello/[4. recursive_hello] +
+link:exercises/pthreads/grandma_lottery/[6. grandma_lottery] +
+link:exercises/pthreads/team_shot_put/[8. team_shot_put] +
+link:exercises/pthreads/create_thread_team/[10. create_thread_team] +
+link:exercises/pthreads/delayed_busy_wait/[15. delayed_busy_wait] +
+link:exercises/pthreads/birthday_pinata/[16. birthday_pinata] +
+link:exercises/pthreads/building_tasks[19. building_tasks] +
+link:exercises/pthreads/delayed_busy_wait/readme.adoc[20. sem_vs_condsafe]
 | 
-link:homeworks/serial/[serial]
+link:homeworks/serial/[Tarea01: serial]
 
 | **OpenMP** 
 | ---
