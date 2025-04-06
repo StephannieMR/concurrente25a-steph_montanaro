@@ -158,6 +158,7 @@ void* greet(void* data) {
   // , thread_number, " of ", thread_count)
   // Guarda el saludo es su memoria, sin afectar al de otros hilos
   // El buffer de sprintf es solo una cadena de caracteres (arreglo)
+  // El linter da un error por usar snprintf, pero no supe como cambiarlo
   sprintf(shared_data->greets[private_data->thread_number]
     , "Hello from secondary thread %" PRIu64 " of %" PRIu64
     , private_data->thread_number, shared_data->thread_count);
