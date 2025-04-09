@@ -1,4 +1,3 @@
-
 // Copyright 2021 Jeisson Hidalgo-Cespedes <jeisson.hidalgo@ucr.ac.cr> CC-BY-4
 // Simulates a producer and a consumer that share a bounded buffer
 
@@ -14,7 +13,9 @@
 #include <sys/random.h>
 #include <unistd.h>
 
+// Constantes globales de erorres sin numeracion
 enum {
+  // El anterior mas uno
   ERR_NOMEM_SHARED = EXIT_FAILURE + 1,
   ERR_NOMEM_BUFFER,
   ERR_NO_ARGS,
@@ -36,13 +37,18 @@ typedef struct {
   useconds_t producer_max_delay;
   useconds_t consumer_min_delay;
   useconds_t consumer_max_delay;
+  // Los 2 semaforos
+  sem_t can_produce;
+  sem_t can_consume;
 } shared_data_t;
 
-typedef struct  {
+// No son necesarios los datos privados
+typedef struct {
   size_t thread_number;
   shared_data_t* shared_data;
 } private_data_t;
 
+// Funcion que se encarga de que los argumentos sean validos y guardarlos
 int analyze_arguments(int argc, char* argv[], shared_data_t* shared_data);
 int create_threads(shared_data_t* shared_data);
 void* produce(void* data);
@@ -61,6 +67,14 @@ int main(int argc, char* argv[]) {
       shared_data->buffer = (double*)
         calloc(shared_data->buffer_capacity, sizeof(double));
       if (shared_data->buffer) {
+        // Inicializacion de los semaforos
+        // shared can_produce := create_semaphore(buffer_capacity)
+        sem_init(&shared_data->can_produce, /*pshared*/ 0,
+          shared_data->buffer_capacity);
+        // shared can_consume := create_semaphore(0)
+        sem_init(&shared_data->can_consume, /*pshared*/ 0, /*value*/ 0);
+
+        // Cosneguir una semilla
         unsigned int seed = 0u;
         getrandom(&seed, sizeof(seed), GRND_NONBLOCK);
         srandom(seed);
@@ -77,6 +91,9 @@ int main(int argc, char* argv[]) {
           (finish_time.tv_nsec - start_time.tv_nsec) * 1e-9;
         printf("execution time: %.9lfs\n", elapsed);
 
+        // Destruir los semaforos en orden inverso
+        sem_destroy(&shared_data->can_consume);
+        sem_destroy(&shared_data->can_produce);
         free(shared_data->buffer);
       } else {
         fprintf(stderr, "error: could not create buffer\n");
@@ -129,7 +146,8 @@ int analyze_arguments(int argc, char* argv[], shared_data_t* shared_data) {
 int create_threads(shared_data_t* shared_data) {
   assert(shared_data);
   int error = EXIT_SUCCESS;
-
+  // Crea un hilo que produce y uno que consume
+  // Separacion de asuntos
   pthread_t producer, consumer;
   error = pthread_create(&producer, /*attr*/ NULL, produce, shared_data);
   if (error == EXIT_SUCCESS) {
@@ -157,10 +175,16 @@ void* produce(void* data) {
   size_t count = 0;
   for (size_t round = 0; round < shared_data->rounds; ++round) {
     for (size_t index = 0; index < shared_data->buffer_capacity; ++index) {
+      // wait(can_produce)
+      // Espera a que haya espacio para producir
+      sem_wait(&shared_data->can_produce);
       usleep(1000 * random_between(shared_data->producer_min_delay
         , shared_data->producer_max_delay));
       shared_data->buffer[index] = ++count;
       printf("Produced %lg\n", shared_data->buffer[index]);
+      // signal(can_consume)
+      // Avisa al consumidor que hay algo para consumir
+      sem_post(&shared_data->can_consume);
     }
   }
 
@@ -172,10 +196,17 @@ void* consume(void* data) {
   shared_data_t* shared_data = (shared_data_t*)data;
   for (size_t round = 0; round < shared_data->rounds; ++round) {
     for (size_t index = 0; index < shared_data->buffer_capacity; ++index) {
+      // Espera que pueda consumir algo
+      // wait(can_consume)
+      sem_wait(&shared_data->can_consume);
+
       double value = shared_data->buffer[index];
       usleep(1000 * random_between(shared_data->consumer_min_delay
         , shared_data->consumer_max_delay));
       printf("\tConsumed %lg\n", value);
+      // Avisa al productor que hay espacio para producir
+      // signal(can_produce)
+      sem_post(&shared_data->can_produce);
     }
   }
 
@@ -183,5 +214,6 @@ void* consume(void* data) {
 }
 
 useconds_t random_between(useconds_t min, useconds_t max) {
+  // Generar un numero aleatorio entre el max delay y min delay
   return min + (max > min ? (random() % (max - min)) : 0);
 }
