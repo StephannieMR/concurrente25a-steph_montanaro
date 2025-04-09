@@ -1,13 +1,34 @@
 procedure main(argc, argv[]):
+  // Todos los argumentos son memoria compartida
   if argc = 7 then
+    // El tamaño del buffer.
     shared buffer_capacity := integer(argv[1])
+    // Arreglo de productos
     shared buffer as array of buffer_capacity of float
+    // La cantidad de rondas para llenar y vaciar el buffer.
     shared rounds := integer(argv[2])
+    // La duracion minima en milisegundos que el productor tarda en generar un
+    // producto.
     shared producer_min_delay := integer(argv[3])
+    // La duracion maxima en milisegundos que el productor tarda en generar un
+    // producto.
     shared producer_max_delay := integer(argv[4])
+    // La duracion minima en milisegundos que el consumidor tarda en consumir un
+    // producto.
     shared consumer_min_delay := integer(argv[5])
+    // La duracion maxima en milisegundos que el consumidor tarda en consumir un
+    // producto.
     shared consumer_max_delay := integer(argv[6])
 
+    // Al inicio, el productor puede seguir hasta que se acaba el buffer
+    // este lleno, luego espera
+    shared can_produce := create_semaphore(buffer_capacity)
+    // Al inicio, no hay nada en el buffer asi que no puede consumir
+    shared can_consume := create_semaphore(0)
+
+
+    // Recibe la cantidad de hilos que se quiere producir
+    // En este ejemplo solo se quiere un productor y consumidor  
     create_threads(1, produce)
     create_threads(1, consume)
   end if
@@ -15,21 +36,34 @@ end procedure
 
 procedure produce:
   declare count := 0
+  // En cada ronda de produccion se simula el tiempo que se dura en producir
   for round := 1 to rounds do
     for index := 0 to buffer_capacity do
+      // Espera a que haya espacio para producir
+      wait(can_produce)
+      // Para la simulación, el delay (sleep) es una espara pseudoaleatoria
       delay(random_between(producer_min_delay, producer_max_delay))
       buffer[index] := ++count
       print("Produced ", buffer[index])
+      // Avisa al consumidor que hay algo para consumir
+      signal(can_consume)
     end for
   end for
 end procedure
 
 procedure consume:
+  // En cada ronda de produccion se simula el tiempo que se dura en consumir
   for round := 1 to rounds do
     for index := 0 to buffer_capacity do
+      // Espera que pueda consumir algo
+      wait(can_consume)
+      // Estrae de una vez
       value := buffer[index]
+      // Se simula el itmepo que tarda en consumir
       delay(random_between(consumer_min_delay, consumer_max_delay))
       print("Consumed ", value)
+      // Avisa al productor que hay espacio para producir
+      signal(can_produce)
     end for
   end for
 end procedure
