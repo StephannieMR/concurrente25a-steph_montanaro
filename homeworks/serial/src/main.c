@@ -54,7 +54,8 @@ int main(int argc, char *argv[]) {
     const char* output_dir = "./output";
 
     /**
-     * @warning Si no se puede crear el directorio de salida, el programa terminará con un código de error.
+     * @warning Si no se puede crear el directorio de salida, el programa
+     * terminará con un código de error.
      */
     // Asegurar que el directorio de salida existe
     if (ensure_directory_exists(output_dir) != 0) {
@@ -67,7 +68,8 @@ int main(int argc, char *argv[]) {
     SimulationSet set;
 
     /**
-     * @warning Si ocurre un error al leer el archivo de trabajo, el programa terminará con un código de error.
+     * @warning Si ocurre un error al leer el archivo de trabajo, el programa
+     * terminará con un código de error.
      */
     // Leer el archivo de trabajo
     int num_simulations = read_job_file(data_directory, job_filename, &set);
@@ -172,11 +174,12 @@ int main(int argc, char *argv[]) {
         job_number = 0;
     }
      /**
-     * @warning Si ocurre un error al generar el reporte, se imprimirá un mensaje de error.
+     * @warning Si ocurre un error al generar el reporte, se imprimirá un
+     * mensaje de error.
      */
     // Generar el reporte tsv
-    if (generate_report(job_number, &set, num_simulations, equilibrium_states)
-        == 0) {
+    if (generate_report(job_number, &set, num_simulations, equilibrium_states,
+        output_dir) == 0) {
         printf("Reporte generado correctamente.\n");
     } else {
         printf("Error al generar el reporte.\n");

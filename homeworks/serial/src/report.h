@@ -44,9 +44,10 @@ int ensure_directory_exists(const char* dir_path);
  * @param sim_count Cantidad de simulaciones en el conjunto.
  * @param equilibrium_steps Arreglo con los pasos en que cada simulación alcanzó
  * el equilibrio.
+ * @param outpu_dir Ruta de salida del archivo.
  * @return 0 si el informe se generó correctamente, -1 en caso de error.
  */
 int generate_report(int job_number, const SimulationSet* set,
-    int sim_count, const int* equilibrium_steps);
+    int sim_count, const int* equilibrium_steps, const char* output_dir);
 
 #endif  // REPORT_H

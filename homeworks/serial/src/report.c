@@ -62,14 +62,20 @@ int ensure_directory_exists(const char* dir_path) {
 }
 
 int generate_report(int job_number, const SimulationSet* set,
-    int sim_count, const int* equilibrium_states) {
+    int sim_count, const int* equilibrium_states, const char* output_dir) {
+    char filepath[256];
     char filename[20];
+    // Generar el nombre del archivo
     snprintf(filename, sizeof(filename), "job%03d.tsv", job_number);
 
-    FILE* report_file = fopen(filename, "w");
+    // Construir la ruta completa concatenando el directorio y el nombre del
+    // archivo
+    snprintf(filepath, sizeof(filepath), "%s/%s", output_dir, filename);
+
+    FILE* report_file = fopen(filepath, "w");
     if (!report_file) {
         fprintf(stderr, "Error: No se pudo crear el archivo de reporte %s\n",
-            filename);
+            filepath);
         return -1;
     }
 
@@ -110,5 +116,6 @@ int generate_report(int job_number, const SimulationSet* set,
     }
 
     fclose(report_file);
+    printf("Reporte generado en: %s\n", filepath);
     return 0;
 }
