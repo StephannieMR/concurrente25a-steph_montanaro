@@ -1,4 +1,16 @@
 // Copyright <2025> <Stephannie Montanaro>
+
+/**
+ * @file report.c
+ * @brief Implementación de funciones para la generación de informes.
+ * @details Contiene funciones auxiliares para:
+ * - Formatear tiempos desde segundos.
+ * - Verificar y crear directorios si no existen.
+ * - Generar reportes en formato TSV con resultados de simulaciones térmicas.
+ * 
+ * @see report.h para las declaraciones de funciones y documentación.
+ */
+
 #include <time.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -24,7 +36,10 @@ int ensure_directory_exists(const char* dir_path) {
     struct stat st = {0};
     // Verificar si el directorio ya existe
     if (stat(dir_path, &st) == -1) {
-        // El directorio no existe, intentar crearlo
+        /**
+         * @note Si el directorio no existe, se intenta crear. 
+         * Se usan permisos 0755 en sistemas Unix.
+         */
         #ifdef _WIN32
             // En Windows
             int result = mkdir(dir_path);
@@ -33,6 +48,10 @@ int ensure_directory_exists(const char* dir_path) {
             int result = mkdir(dir_path, 0755);
         #endif
         if (result != 0) {
+            /**
+             * @warning Si falla la creación del directorio, se informa el error
+             * usando strerror para mostrar la causa.
+             */
             fprintf(stderr, "Error al crear el directorio %s: %s\n",
                     dir_path, strerror(errno));
             return -1;
@@ -69,15 +88,16 @@ int generate_report(int job_number, const SimulationSet* set,
         char time_str[50];
         format_time(seconds, time_str, sizeof(time_str));
 
-        // Escribir la línea del reporte
-        /** Formato:
-         *  - Nombre del archivo que contiene la lamina en el estado resultante
-         *  - Duracion de cada etapa en segundos
-         *  - Difusividad termica
-         *  - Alto y ancho de las celdas
-         *  - Sensibilidad del punto de equilibrio
-         *  - Cantidad de estados k que transcurrieron hasta llegar al equilibrio
-         *  - Tiempo transcurrido hasta llegar al equilibrio
+        /**
+         * @note El archivo contiene una línea por simulación con los siguientes
+         * campos:
+         * - Nombre del archivo de lámina
+         * - Duración del paso temporal
+         * - Difusividad térmica
+         * - Dimensiones de celda
+         * - Sensibilidad al equilibrio
+         * - Cantidad de pasos hasta el equilibrio
+         * - Tiempo formateado
          */
         fprintf(report_file, "%s\t%.0f\t%.2f\t%.0f\t%.2f\t%d\t%s\n",
             config->initial_plate_filename,

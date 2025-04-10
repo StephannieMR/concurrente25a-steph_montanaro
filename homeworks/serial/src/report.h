@@ -1,8 +1,19 @@
+// Copyright <2025> <Stephannie Montanaro>
+
 #ifndef REPORT_H
 #define REPORT_H
 
+/**
+ * @file report.h
+ * @brief Declaraciones para la generación de informes de simulación.
+ * @details Este archivo contiene funciones para:
+ * - Formatear el tiempo desde un valor en segundos.
+ * - Verificar o crear directorios para almacenar resultados.
+ * - Generar archivos de reporte de simulaciones térmicas.
+ */
+
 #include <time.h>
-#include "file_reader.h" 
+#include "file_reader.h"
 
 /**
  * @brief Convert given amount of @a seconds to an aproximate text
@@ -38,4 +49,4 @@ int ensure_directory_exists(const char* dir_path);
 int generate_report(int job_number, const SimulationSet* set,
     int sim_count, const int* equilibrium_steps);
 
-#endif /* REPORT_H */
+#endif  // REPORT_H

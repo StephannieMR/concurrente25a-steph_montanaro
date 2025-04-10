@@ -1,5 +1,15 @@
+// Copyright <2025> <Stephannie Montanaro>
+
 #ifndef MATRIX_H
 #define MATRIX_H
+
+/**
+ * @file matrix.h
+ * @brief Definición de estructuras y funciones para manejar matrices.
+ * @details Este módulo permite crear, liberar e imprimir matrices que 
+ * almacenan valores de temperatura utilizados en simulaciones térmicas.
+ */
+
 
 /**
  * @brief Estructura para almacenar una matriz de temperaturas.
@@ -40,4 +50,4 @@ void print_matrix_info(const Matrix* matrix);
  */
 void print_matrix(const Matrix* matrix);
 
-#endif // MATRIX_H
+#endif  // MATRIX_H

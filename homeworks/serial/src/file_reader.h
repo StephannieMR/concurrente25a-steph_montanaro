@@ -1,5 +1,18 @@
+// Copyright <2025> <Stephannie Montanaro>
+
 #ifndef FILE_READER_H
 #define FILE_READER_H
+
+/**
+ * @file file_reader.h
+ * @brief Definiciones y prototipos para la lectura de archivos de simulación y
+ * matrices.
+ *
+ * @details Este archivo contiene las estructuras y funciones necesarias para:
+ * - Leer configuraciones de simulación desde archivos de texto.
+ * - Leer matrices desde archivos binarios.
+ * - Liberar memoria asociada a los datos leídos.
+ */
 
 #include "matrix.h"
 
@@ -7,11 +20,16 @@
  * @brief Estructura para almacenar la configuración de una simulación.
  */
 typedef struct {
-    char initial_plate_filename[256];  /**< Nombre del archivo de la lámina inicial. */
-    double time_step_duration;         /**< Duración de cada etapa (t) en segundos. */
-    double thermal_diffusivity;        /**< Difusividad térmica (a). */
-    double cell_dimensions;            /**< Dimensiones h de las celdas. */
-    double equilibrium_sensitivity;    /**< Sensibilidad del punto de equilibrio (e). */
+    /**< Nombre del archivo de la lámina inicial. */
+    char initial_plate_filename[256];
+    /**< Duración de cada etapa (t) en segundos. */
+    double time_step_duration;
+    /**< Difusividad térmica (a). */
+    double thermal_diffusivity;
+    /**< Dimensiones h de las celdas. */
+    double cell_dimensions;
+    /**< Sensibilidad del punto de equilibrio (e). */
+    double equilibrium_sensitivity;
 } SimulationConfig;
 
 /**
@@ -28,9 +46,9 @@ typedef struct {
  * @param directory Directorio donde se encuentra el archivo.
  * @param filename Nombre del archivo de configuración.
  * @param set Puntero a la estructura donde se almacenarán las simulaciones.
- * @return 0 si la lectura fue exitosa, -1 en caso de error.
+ * @return Cantidad de simulaciones leídas si tiene éxito, 0 en caso de error.
  */
-int read_job_file( const char* directory, const char* filename,
+int read_job_file(const char* directory, const char* filename,
     SimulationSet* set);
 
 /**
@@ -40,7 +58,7 @@ int read_job_file( const char* directory, const char* filename,
  * @param filename Nombre del archivo binario de la matriz.
  * @param matrix Puntero a la estructura de la matriz donde se almacenarán los
  * datos.
- * @return 0 si la lectura fue exitosa, -1 en caso de error.
+ * @return 1 si la lectura fue exitosa, 0 en caso de error.
  */
 int read_matrix_file(const char* directory, const char* filename,
     Matrix* matrix);
@@ -52,4 +70,4 @@ int read_matrix_file(const char* directory, const char* filename,
  */
 void free_simulation_set(SimulationSet* set);
 
-#endif // FILE_READER_H
+#endif  // FILE_READER_H

@@ -1,5 +1,15 @@
+// Copyright <2025> <Stephannie Montanaro>
+
 #ifndef SIMULATION_H
 #define SIMULATION_H
+
+/**
+ * @file simulation.h
+ * @brief Módulo principal de simulación térmica.
+ * @details Este módulo contiene las funciones necesarias para ejecutar
+ * la simulación de transferencia de calor en una lámina, calculando su 
+ * evolución temporal hasta alcanzar el equilibrio térmico.
+ */
 
 #include <stdbool.h>
 #include "file_reader.h"
@@ -35,8 +45,8 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols);
  * @param equilibrium_sensitivity Sensibilidad del equilibrio térmico.
  * @return true si se alcanzó el equilibrio, false en caso contrario.
  */
-bool simulation_step(Matrix* current, Matrix* next, double time_step, 
-    double thermal_diffusivity, double cell_dimensions, 
+bool simulation_step(Matrix* current, Matrix* next, double time_step,
+    double thermal_diffusivity, double cell_dimensions,
     double equilibrium_sensitivity);
 
 /**
@@ -71,4 +81,4 @@ void copy_matrix(Matrix* dest, Matrix* src);
 SimulationResult run_simulation(SimulationConfig* config,
     const char* data_directory);
 
-#endif // SIMULATION_H
+#endif  // SIMULATION_H

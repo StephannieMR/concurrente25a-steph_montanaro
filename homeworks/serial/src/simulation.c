@@ -1,5 +1,15 @@
 // Copyright <2025> <Stephannie Montanaro>
 
+/**
+ * @file simulation.c
+ * @brief Implementación de la lógica de simulación térmica.
+ * @details Este archivo contiene la implementación de funciones para realizar
+ * simulaciones térmicas 2D utilizando matrices para representar el estado
+ * térmico.
+ * 
+ * @see simulation.h para las declaraciones de funciones y documentación.
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -10,6 +20,10 @@
 
 // Funcion para inicia una matriz extra para guardar k+1
 Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
+    /**
+     * @note La memoria se asigna dinámicamente para las filas y columnas de la
+     * matriz.
+     */
     Matrix* matrixk1 = (Matrix*)malloc(sizeof(Matrix));
     if (!matrixk1) {
         return NULL;
@@ -18,6 +32,10 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
     // Misma cantidad de filas y comunas que la anterior
     matrixk1->rows = rows;
     matrixk1->cols = cols;
+    /**
+     * @warning Si la asignación de memoria para las filas o columnas falla,
+     * se libera y se devuelve NULL.
+     */
     // Asignar memoria para las filas
     matrixk1->data = (double**)malloc(rows * sizeof(double*));
     // Si no se pudo guardar memoria
@@ -25,6 +43,7 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
         free(matrixk1);
         return NULL;
     }
+
     // Guardar memoria para las columnas de cada fila
     for (unsigned long i = 0; i < rows; i++) {
         matrixk1->data[i] = (double*)malloc(cols * sizeof(double));
@@ -82,6 +101,7 @@ bool simulation_step(Matrix* current, Matrix* next, double time_step,
 bool save_result_matrix(const char* directory,
     const char* initial_plate_filename, unsigned long equilibrium_state,
     Matrix* plate) {
+    /** @note El archivo se guarda en formato binario. */
     char basename[256] = {0};
     char filename[512] = {0};
 
@@ -125,6 +145,10 @@ bool save_result_matrix(const char* directory,
 
 // Función para copiar una matriz a otra
 void copy_matrix(Matrix* dest, Matrix* src) {
+    /**
+     * @note Esta función asume que las matrices de destino y origen tienen las
+     * mismas dimensiones.
+     */
     for (unsigned long i = 0; i < src->rows; i++) {
         for (unsigned long j = 0; j < src->cols; j++) {
             dest->data[i][j] = src->data[i][j];
@@ -153,6 +177,11 @@ SimulationResult run_simulation(SimulationConfig* config,
         initial_plate.cols);
     Matrix* next_state = initialize_matrix(initial_plate.rows,
         initial_plate.cols);
+
+    /**
+     * @warning Si falla la creación de las matrices, se libera toda la memoria
+     * asignada previamente y se retorna el resultado con el mensaje de error.
+     */
     // Si falla el crear las matrices
     if (!current_state || !next_state) {
         snprintf(result.error_message, sizeof(result.error_message),
@@ -187,6 +216,10 @@ SimulationResult run_simulation(SimulationConfig* config,
     // While en lugar de un for para no limitar la cantidad de simulaciones
     result.states_k = 0;  // Inicializar en 0
     while (true) {  // Bucle infinito que solo se rompe al alcanzar equilibrio
+        /**
+         * @note Se realiza un paso de simulación, calculando el siguiente
+         * estado y verificando si se alcanzó el equilibrio.
+         */
         // Se pasa de k a k+1
         bool equilibrium = simulation_step(
             current_state, next_state,
@@ -194,12 +227,19 @@ SimulationResult run_simulation(SimulationConfig* config,
             config->thermal_diffusivity,
             config->cell_dimensions,
             config->equilibrium_sensitivity);
+        /**
+         * @note Se intercambian las matrices current_state y next_state en cada
+         * iteración para mantener los datos actualizados sin necesidad de
+         * realizar copias manuales.
+         */
         // Intercambiar los punteros de las matrices
         temp = current_state;
         current_state = next_state;
         next_state = temp;
         // Incrementar el contador
         result.states_k++;
+        /** @warning El bucle se romperá si se alcanza el equilibrio en la 
+         * simulación. */
         // Si se ha alcanzado el equilibrio, terminar la simulación
         if (equilibrium) {
             result.equilibrium = true;

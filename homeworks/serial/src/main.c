@@ -1,4 +1,17 @@
 // Copyright <2025> <Stephannie Montanaro>
+
+/**
+ * @file main.c
+ * @brief Función principal para ejecutar el programa de simulacion de calor.
+ * @details Este archivo contiene la función main que es responsable de
+ * gestionar la ejecución de simulaciones basadas en configuraciones
+ * especificadas en un archivo de trabajo. 
+ * La función también maneja la creación de un directorio de salida,la lectura
+ * de archivos de entrada y la generación de un reporte en formato TSV.
+ * 
+ * @see simulation.h para las funciones de simulación utilizadas.
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -6,9 +19,30 @@
 #include "simulation.h"
 #include "report.h"
 
+/**
+ * @brief Función principal que gestiona la ejecución de simulaciones y la
+ * generación de un reporte.
+ * @details Esta función lee el archivo de trabajo especificado por el usuario,
+ * realiza las simulaciones correspondientes, guarda los resultados de las
+ * simulaciones y genera un reporte en formato TSV. Si ocurre un error en
+ * cualquier parte del proceso, se muestra un mensaje de error.
+ * @param argc Número de argumentos pasados al programa.
+ * @param argv Arreglo de cadenas de caracteres con los argumentos del programa,
+ * donde:
+ *             - argv[1] es el archivo de trabajo que contiene las
+ *               configuraciones de las simulaciones,
+ *             - argv[2] es el directorio de los datos de entrada.
+ * @todo Modularizar este código main
+ * @return EXIT_SUCCESS si el programa se ejecuta correctamente, o EXIT_FAILURE
+ * si ocurre un error.
+ */
 // make run ARGS="job001.txt jobs"
 int main(int argc, char *argv[]) {
     // Verificar que se pasen exactamente 2 argumentos
+    /**
+     * @warning Si no se pasan exactamente 2 argumentos, el programa terminará
+     * con un código de error.
+     */
     if (argc != 3) {
         fprintf(stderr, "Uso: <archivo_trabajo> <directorio_datos>\n");
         return EXIT_FAILURE;
@@ -19,6 +53,9 @@ int main(int argc, char *argv[]) {
     char *data_directory = argv[2];
     const char* output_dir = "./output";
 
+    /**
+     * @warning Si no se puede crear el directorio de salida, el programa terminará con un código de error.
+     */
     // Asegurar que el directorio de salida existe
     if (ensure_directory_exists(output_dir) != 0) {
         fprintf(stderr, "Error: No se pudo crear el directorio de salida %s\n",
@@ -29,6 +66,9 @@ int main(int argc, char *argv[]) {
     // Estructura para almacenar las simulaciones
     SimulationSet set;
 
+    /**
+     * @warning Si ocurre un error al leer el archivo de trabajo, el programa terminará con un código de error.
+     */
     // Leer el archivo de trabajo
     int num_simulations = read_job_file(data_directory, job_filename, &set);
     if (num_simulations == 0) {
@@ -36,6 +76,10 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
+    /**
+     * @warning Si no se puede asignar memoria para equilibrium_states, el
+     * programa terminará con un código de error.
+     */
     // Arreglo para almacenar los pasos hasta el equilibrio de cada simulación
     int* equilibrium_states = (int*)malloc(num_simulations * sizeof(int));
     if (!equilibrium_states) {
@@ -79,6 +123,10 @@ int main(int argc, char *argv[]) {
             free(plate.data);  // También necesitas liberar plate.data
         }  // Final if
 
+        /**
+         * @warning Si ocurre un error en la simulación, se imprimirá un mensaje
+         * de error.
+         */
         // Ejecutar la simulacion
         printf("Ejecutando simulación %d...\n", i + 1);
         SimulationResult result = run_simulation(config, data_directory);
@@ -87,9 +135,13 @@ int main(int argc, char *argv[]) {
             printf("Simulación %d completada con éxito:\n", i + 1);
             printf("  Estados antes de llegar al equilibrio: %u\n",
                 result.states_k);
-            printf("  Estado final de la lámina:\n");
+            // printf("  Estado final de la lámina:\n");
             if (result.final_state) {
                 // print_matrix(result.final_state);
+                /**
+                 * @warning Si no se puede guardar la matriz de equilibrio, se
+                 * imprimirá un mensaje de error.
+                 */
                 // Guardar el estado final en un archivo binario
                 if (save_result_matrix(output_dir,
                     config->initial_plate_filename, result.states_k,
@@ -109,12 +161,19 @@ int main(int argc, char *argv[]) {
         printf("\n");
     }  // Final for
 
+    /**
+     * @warning Si no se puede extraer el número del archivo, se tomará 0 por
+     * defecto.
+     */
     // Extraer el numero de trabajo del nombre del archivo (job001.txt -> 1)
     int job_number = 0;
     if (sscanf(job_filename, "job%d.txt", &job_number) != 1) {
         // Si no se puede extraer el numero, se toma 0
         job_number = 0;
     }
+     /**
+     * @warning Si ocurre un error al generar el reporte, se imprimirá un mensaje de error.
+     */
     // Generar el reporte tsv
     if (generate_report(job_number, &set, num_simulations, equilibrium_states)
         == 0) {

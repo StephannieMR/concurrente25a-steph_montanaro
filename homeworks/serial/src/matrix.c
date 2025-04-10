@@ -1,9 +1,27 @@
 // Copyright <2025> <Stephannie Montanaro>
+
+/**
+ * @file matrix.c
+ * @brief Implementación de funciones para la manipulación de matrices.
+ * @details Este archivo contiene la implementación de funciones para:
+ * - Crear matrices dinámicamente.
+ * - Liberar la memoria utilizada por matrices.
+ * - Imprimir información general y contenido de matrices.
+ * 
+ * Las matrices se utilizan para representar los datos de temperatura
+ * en simulaciones térmicas 2D.
+ * @see matrix.h para las declaraciones de funciones y documentación.
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include "matrix.h"
 
 Matrix* create_matrix(unsigned long rows, unsigned long cols) {
+    /**
+     * @note La matriz se reserva en dos niveles: primero los punteros
+     * de fila y luego las columnas correspondientes.
+     */
     // Reservar espacio para los datos de la matriz
     Matrix* matrix = (Matrix*)malloc(sizeof(Matrix));
     if (matrix == NULL) {
@@ -23,6 +41,10 @@ Matrix* create_matrix(unsigned long rows, unsigned long cols) {
     for (unsigned long i = 0; i < rows; i++) {
         matrix->data[i] = (double*)malloc(cols * sizeof(double));
         if (matrix->data[i] == NULL) {
+            /**
+             * @warning Si falla la reserva de alguna fila, 
+             * se libera todo lo que se haya reservado previamente.
+             */
             // Liberar memoria ya asignada
             for (unsigned long j = 0; j < i; j++) {
                 free(matrix->data[j]);
@@ -63,6 +85,9 @@ void print_matrix_info(const Matrix* matrix) {
 }
 
 void print_matrix(const Matrix* matrix) {
+    /**
+     * @note Cada valor es mostrado con dos decimales, alineado por columna.
+     */
     if (matrix == NULL || matrix->data == NULL) {
         printf("Matriz vacia o no inicializada\n");
         return;

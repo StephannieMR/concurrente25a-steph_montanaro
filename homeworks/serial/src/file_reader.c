@@ -1,4 +1,18 @@
 // Copyright <2025> <Stephannie Montanaro>
+
+/**
+ * @file file_reader.c
+ * @brief Implementación de funciones para la lectura de archivos de simulación
+ * y matrices.
+ * @details Este archivo contiene la implementación de funciones para:
+ * - Leer archivos de texto con configuraciones de simulaciones térmicas.
+ * - Leer archivos binarios que contienen matrices de datos (temperaturas).
+ * - Liberar memoria asociada a las simulaciones cargadas.
+ * 
+ * @see file_reader.h para las declaraciones de funciones y documentación.
+ * Se hace uso de manejo básico de archivos y memoria dinámica en C.
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,6 +40,7 @@ int read_job_file(const char* directory, const char* filename,
 
     // Leer lineas del archivo
     while (fgets(line, sizeof(line), file)) {
+        /** @note Se realoca memoria por cada línea leída del archivo. */
         // realloc() cambia el tamaño de un bloque de almacenamiento reservado
         // anteriormente
         SimulationConfig* temp = realloc(set->simulations,
@@ -42,6 +57,10 @@ int read_job_file(const char* directory, const char* filename,
         set->simulations = temp;
         SimulationConfig* config = &set->simulations[set->num_simulations];
 
+        /**
+         * @warning Si la línea no contiene los cinco elementos esperados,
+         * se ignora y no se incrementa el contador.
+         */
         // Formato de la simulaciones en el archivo de trabajo
         if (sscanf(line, "%255s %lf %lf %lf %lf",
             config->initial_plate_filename, &config->time_step_duration,
@@ -79,6 +98,8 @@ int read_matrix_file(const char* directory, const char* filename,
         fclose(file);
         return 0;
     }
+
+    /** @note Se reserva memoria fila por fila. */
     // Crear la matriz con las dimensiones leidas
     // Guardar memoria para cada fila
     matrix->data = (double**)malloc(matrix->rows * sizeof(double*));
@@ -132,6 +153,9 @@ int read_matrix_file(const char* directory, const char* filename,
 
 void free_simulation_set(SimulationSet* set) {
     if (set->simulations != NULL) {
+        /**
+         * @note Se libera la memoria reservada dinámicamente para simulaciones.
+         */
         free(set->simulations);
         set->simulations = NULL;
         set->num_simulations = 0;
