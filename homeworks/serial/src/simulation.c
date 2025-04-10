@@ -5,8 +5,8 @@
 #include <stdbool.h>
 #include <string.h>
 #include <math.h>
-#include "../include/file_reader.h"
-#include "../include/simulation.h"
+#include "file_reader.h"
+#include "simulation.h"
 
 // Funcion para inicia una matriz extra para guardar k+1
 Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {

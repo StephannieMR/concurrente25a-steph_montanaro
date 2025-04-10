@@ -1,7 +1,7 @@
 #ifndef FILE_READER_H
 #define FILE_READER_H
 
-#include "../include/matrix.h"
+#include "matrix.h"
 
 /**
  * @brief Estructura para almacenar la configuración de una simulación.

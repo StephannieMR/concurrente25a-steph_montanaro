@@ -2,7 +2,7 @@
 #define SIMULATION_H
 
 #include <stdbool.h>
-#include "../include/file_reader.h"
+#include "file_reader.h"
 
 /**
  * @brief Estructura para almacenar los resultados de la simulación.

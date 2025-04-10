@@ -2,9 +2,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../include/file_reader.h"
-#include "../include/simulation.h"
-#include "../include/report.h"
+#include "file_reader.h"
+#include "simulation.h"
+#include "report.h"
 
 // make run ARGS="job001.txt jobs"
 int main(int argc, char *argv[]) {

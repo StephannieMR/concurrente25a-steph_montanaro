@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../include/file_reader.h"
+#include "file_reader.h"
 
 int read_job_file(const char* directory, const char* filename,
     SimulationSet* set) {

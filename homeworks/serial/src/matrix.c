@@ -1,7 +1,7 @@
 // Copyright <2025> <Stephannie Montanaro>
 #include <stdio.h>
 #include <stdlib.h>
-#include "../include/matrix.h"
+#include "matrix.h"
 
 Matrix* create_matrix(unsigned long rows, unsigned long cols) {
     // Reservar espacio para los datos de la matriz

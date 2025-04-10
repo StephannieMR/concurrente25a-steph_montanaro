@@ -2,7 +2,7 @@
 #define REPORT_H
 
 #include <time.h>
-#include "../include/file_reader.h" 
+#include "file_reader.h" 
 
 /**
  * @brief Convert given amount of @a seconds to an aproximate text

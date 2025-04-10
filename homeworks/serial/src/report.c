@@ -1,5 +1,4 @@
 // Copyright <2025> <Stephannie Montanaro>
-#include "../include/report.h"
 #include <time.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,6 +6,7 @@
 #include <assert.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include "report.h"
 
 char* format_time(const time_t seconds, char* text, const size_t capacity) {
     assert(text);
