@@ -105,7 +105,7 @@ int generate_report(int job_number, const SimulationSet* set,
          * - Cantidad de pasos hasta el equilibrio
          * - Tiempo formateado
          */
-        fprintf(report_file, "%s\t%.0f\t%.2f\t%.0f\t%.2f\t%d\t%s\n",
+        fprintf(report_file, "%-12s\t%-4.0f\t%-4g\t%-4.0f\t%-7g\t%-7d\t%s\n",
             config->initial_plate_filename,
             config->time_step_duration,
             config->thermal_diffusivity,
