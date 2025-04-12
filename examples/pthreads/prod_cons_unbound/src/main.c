@@ -3,11 +3,13 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <time.h>
 
 #include "simulation.h"
 
 int main(int argc, char* argv[]) {
   int error = EXIT_SUCCESS;
+  srand(time(NULL));
   simulation_t* simulation = simulation_create();
   if (simulation) {
     error = simulation_run(simulation, argc, argv);
