@@ -5,6 +5,7 @@
 
 #include <exception>
 #include <map>
+#include <stdexcept>
 
 #include "Consumer.hpp"
 

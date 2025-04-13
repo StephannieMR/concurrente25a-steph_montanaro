@@ -1,7 +1,12 @@
-// const buffer_capacity = 1024
+// Diferencias:
+// Buffer de tamaño "infinito" (maximo que permita el equipo)
+// Se puede representar con colas
+// const buffer_capacity = 1024 <-- ya no es necesario
 
 procedure main(argc, argv[])
   shared queue := create_queue()
+  // Ya no se necesita el semaforo del productora porque se supone que la cola
+  // tiene tamano infinito (hasta lo que aguante el equipo)
   // shared can_produce := create_semaphore(buffer_capacity)
   shared can_access_queue := create_mutex()
   shared can_consume := create_semaphore(0)
@@ -9,10 +14,16 @@ procedure main(argc, argv[])
   create_threads(integer(argv[2]), consume)
 end procedure
 
+// Este codigo deberia de no dejar que los productores usen todo la memoria
+// No se va a tener en cuenta en el ejemplo para apegarse a la teoria,
+// pero deberia de tenerlo
 procedure produce()
+  // Ya no es necesario el contador
   while true do
+    // Ya no necesita esperar por espacio en la cola
     // wait(can_produce)
     declare product := create_product()
+    // Puede generar una condicion de carrera por lo que se usa el mutex
     lock(can_access_queue)
       enqueue(queue, product)
     unlock(can_access_queue)
@@ -23,11 +34,15 @@ end procedure
 procedure consume()
   declare counter := 0
   while true do
+    // Recibe el aviso de producir
     wait(can_consume)
+    // Puede existir una condicion de carrera
     lock(can_access_queue)
+      // Esto falla si la cola esta vacia
       declare product := dequeue(queue)
     unlock(can_access_queue)
     consume_product(product)
+    // No necesita avisar al productor
     // signal(can_produce)
   end while
 end procedure
