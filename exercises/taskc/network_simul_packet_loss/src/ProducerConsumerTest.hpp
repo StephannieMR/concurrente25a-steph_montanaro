@@ -18,10 +18,14 @@ class ProducerTest;
  * @brief Controller class that simulates the message passing between
  * producer and consumers through a dispatcher.
  */
+// Esta clase se encarga de la simulacion, se tiene mucha *abstraccion* pues se
+// asume que las demas clases involucradas funcionan correctamente y solo hace
+// falta usarlas para solucionar el problema (ProducerConsumerTest.cpp)
 class ProducerConsumerTest {
   DISABLE_COPY(ProducerConsumerTest);
 
  private:
+  // Los datos que se reciben de la linea de argumentos (uno mas que antes)
   /// Number of packages to be produced
   size_t packageCount = 0;
   /// Number of consumer threads
@@ -36,12 +40,16 @@ class ProducerConsumerTest {
   double packageLossProbability = 0.0;
 
  private:
+  // Estas clases heredan de las clases abstractas de prodcons
+  // Es mejor hacerlo en memoria dinamica porque todos son hilos
   /// Producer of the simulated network messages
   ProducerTest* producer = nullptr;
   /// A dispatcher of the of the simulated network messages
   DispatcherTest* dispatcher = nullptr;
+  // Vector de puteros para la cantidad de consumidores que entra como args
   /// Consumers of the simulated network messages
   std::vector<ConsumerTest*> consumers;
+  // Declarar el assembler
   /// Assembler that can lose network packages
   AssemblerTest* assembler = nullptr;
 

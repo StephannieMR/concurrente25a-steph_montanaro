@@ -29,6 +29,7 @@ ProducerConsumerTest::~ProducerConsumerTest() {
   }
 }
 
+// Se encarga de montar la maquinaria concurrente (diagrama)
 int ProducerConsumerTest::start(int argc, char* argv[]) {
   // Parse arguments and store values in this object's attributes
   if (int error = this->analyzeArguments(argc, argv)) {
@@ -64,29 +65,38 @@ int ProducerConsumerTest::analyzeArguments(int argc, char* argv[]) {
 }
 
 void ProducerConsumerTest::createThreads() {
+  // Crear los objetos para la simualcion
   this->producer = new ProducerTest(this->packageCount, this->productorDelay
     , this->consumerCount + 1);
+  // // Repartidor
   this->dispatcher = new DispatcherTest(this->dispatcherDelay);
   this->dispatcher->createOwnQueue();
   // Create each consumer
+  // Solo son hios en memoria, aun no se han creados como elementos aparte
   this->consumers.resize(this->consumerCount);
   for (size_t index = 0; index < this->consumerCount; ++index) {
     this->consumers[index] = new ConsumerTest(this->consumerDelay);
     assert(this->consumers[index]);
+    // El que consume de una cola es el dueño de sus colas
     this->consumers[index]->createOwnQueue();
   }
+  // Inicializacion del repartidor y necesita saber la cantidad de consumidores
+  // para saber a donde redeccionar los paquetes
   this->assembler = new AssemblerTest(this->consumerDelay,
       this->packageLossProbability, this->consumerCount + 1);
   this->assembler->createOwnQueue();
 }
 
+// Conectelos entre ellos (flechas rojas)
 void ProducerConsumerTest::connectQueues() {
   // Producer push network messages to the dispatcher queue
+  // EL productor no es dueño de la cola donde produce, solo las usa
   this->producer->setProducingQueue(this->dispatcher->getConsumingQueue());
   // Dispatcher delivers to each consumer, and they should be registered
   for (size_t index = 0; index < this->consumerCount; ++index) {
     this->dispatcher->registerRedirect(index + 1
       , this->consumers[index]->getConsumingQueue());
+      // Los hilos no se comunican entre ellos, todos se hace por colas
   }
   this->dispatcher->registerRedirect(this->consumerCount + 1
       , this->assembler->getConsumingQueue());
@@ -94,15 +104,19 @@ void ProducerConsumerTest::connectQueues() {
   this->assembler->setProducingQueue(this->dispatcher->getConsumingQueue());
 }
 
+// Mandarlo a correr
 void ProducerConsumerTest::startThreads() {
+  // Esto pasa en un hilo aparte
   this->producer->startThread();
   this->dispatcher->startThread();
+  // Cada uno de los consumidores tambien trabaja en un hilo aparte
   for (size_t index = 0; index < this->consumerCount; ++index) {
     this->consumers[index]->startThread();
   }
   this->assembler->startThread();
 }
 
+// Hacer join
 void ProducerConsumerTest::joinThreads() {
   this->producer->waitToFinish();
   this->dispatcher->waitToFinish();
