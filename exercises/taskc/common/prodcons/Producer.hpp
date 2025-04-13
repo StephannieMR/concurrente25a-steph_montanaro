@@ -13,6 +13,7 @@
  * Producers are execution threads. They create elements that are pushed
  * to a queue. These elements will be popped by a consumer thread.
  */
+// CLase abastracta que no se pueden instanciar, solo herededar
 template <typename DataType>
 class Producer : public virtual Thread {
   /// Objects of this class cannot be copied
@@ -20,10 +21,12 @@ class Producer : public virtual Thread {
 
  protected:
   /// This thread will produce for this queue
+  // Necesita saber la cola en la que va a producir
   Queue<DataType>* producingQueue;
 
  public:
   /// Constructor
+  // Si no hay cola se toma cola nula
   explicit Producer(Queue<DataType>* producingQueue = nullptr)
     : producingQueue(producingQueue) {
   }
@@ -33,6 +36,7 @@ class Producer : public virtual Thread {
   }
 
   /// Get access to the queue where this thread will produce
+  // En lugar de generar una subrutina si no que cambie todo por este codigo
   inline Queue<DataType>* getProducingQueue() {
     return this->producingQueue;
   }

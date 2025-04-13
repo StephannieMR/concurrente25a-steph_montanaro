@@ -15,12 +15,14 @@
  * @remark None of the methods of this class can be const because all
  * methods require lock the mutex to avoid race-conditions
  */
+// Intercomunica dos hilos cualquiera
 template <typename DataType>
 class Queue {
   DISABLE_COPY(Queue);
 
  protected:
   /// All read or write operations are mutually exclusive
+  // Mutex para hacer a cola threads safe
   std::mutex mutex;
   /// Indicates if there are consumable elements in the queue
   Semaphore canConsume;

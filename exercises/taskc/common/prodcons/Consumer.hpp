@@ -14,6 +14,7 @@
  * These elements were pushed to the queue by a producer or dispatcher thread.
  * @remark For this software, the consumer is the owner of its queue
  */
+// Tiene la posibilidad de ser dueño de su cola
 template <typename DataType>
 class Consumer : public virtual Thread {
   /// Objects of this class cannot be copied
@@ -33,6 +34,7 @@ class Consumer : public virtual Thread {
   /// @see stopCondition
   explicit Consumer(Queue<DataType>* consumingQueue = nullptr
     , const DataType& stopCondition = DataType()
+    // Manejo si es cola propia
     , bool createOwnQueue = false)
     : consumingQueue(consumingQueue)
     , stopCondition(stopCondition)
@@ -70,6 +72,7 @@ class Consumer : public virtual Thread {
 
   /// Consumes from its queue, util the stop condition is popped
   /// For each data consumed, the @a consume method will be called
+  // Metodo virtual puro
   virtual void consumeLoop() {
     assert(this->consumingQueue);
     while (true) {

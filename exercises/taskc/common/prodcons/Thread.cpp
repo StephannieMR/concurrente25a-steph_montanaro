@@ -14,6 +14,7 @@ Thread::~Thread() {
 
 int Thread::startThread() {
   assert(this->thread == nullptr);
+  // Impone un run, es lo que hace en un hilo aparte
   this->thread = new std::thread(&Thread::run, this);
   return EXIT_SUCCESS;
 }

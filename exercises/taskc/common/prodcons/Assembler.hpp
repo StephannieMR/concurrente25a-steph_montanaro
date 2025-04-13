@@ -22,6 +22,7 @@
  * consumed, then do some work with the product, and finally call produce()
  * to push the resulting product to the assembly line.
  */
+// Que consumo y que produzco
 template <typename ConsumingType, typename ProducingType>
 class Assembler
   : public Consumer<ConsumingType>
