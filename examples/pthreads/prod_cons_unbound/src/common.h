@@ -32,14 +32,19 @@ typedef struct simulation {
   unsigned long consumer_min_delay;
   unsigned long consumer_max_delay;
 
+  // Hacer la cola thread safe para poder usar la cola en disitintos contexto
+  // Esto se hace desde el codigode la cola
   queue_t queue;
+  // Mutex para proteger next_unit
   pthread_mutex_t can_access_next_unit;
   size_t next_unit;
   sem_t can_consume;
+  // Proteger la cuenta de lo que ya ha sido consumido
   pthread_mutex_t can_access_consumed_count;
   size_t consumed_count;
 } simulation_t;
 
-unsigned long random_between(unsigned long min, unsigned long max);  // Cambiado de useconds_t a unsigned long
+unsigned long random_between(unsigned long min, unsigned long max);
 
+void delay_milliseconds(unsigned long milliseconds);
 #endif  // COMMON_H

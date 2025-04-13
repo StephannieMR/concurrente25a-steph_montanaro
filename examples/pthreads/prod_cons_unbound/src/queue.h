@@ -14,6 +14,7 @@ typedef struct queue_node {
 } queue_node_t;
 
 typedef struct {
+  // Mutex para hacer la cola threadsafe
   pthread_mutex_t can_access_queue;
   queue_node_t* head;
   queue_node_t* tail;
@@ -23,8 +24,10 @@ typedef struct {
  * @todo: document all interfaces
  * @remarks This subroutine is NOT thread-safe
  */
+// Normalmente los destructuctores y constructores no pueden ser threadsafe,
+// porque son los que inicializan los formas de control de concurrencia
+// Documentar que no se pueden invocar en un ambiente concurrente
 int queue_init(queue_t* queue);
-
 int queue_destroy(queue_t* queue);
 
 /**

@@ -21,7 +21,7 @@ simulation_t* simulation_create() {
   // Crea una simulacion llena de ceros
   simulation_t* simulation = (simulation_t*) calloc(1, sizeof(simulation_t));
   if (simulation) {
-    // Inicializacion
+    // Inicializacion (lo idela seria modularizar esto)
     simulation->unit_count = 0;
     simulation->producer_count = 0;
     simulation->consumer_count = 0;
@@ -30,8 +30,10 @@ simulation_t* simulation_create() {
     simulation->consumer_min_delay = 0;
     simulation->consumer_max_delay = 0;
     queue_init(&simulation->queue);
+    // Se inicializa el mutex antes de la variabla que va a proteger
     pthread_mutex_init(&simulation->can_access_next_unit, /* attr */ NULL);
     simulation->next_unit = 0;
+    // Inicializacion del semaforo
     sem_init(&simulation->can_consume, /* pshared */ 0, /* value */ 0);
     pthread_mutex_init(&simulation->can_access_consumed_count, /* attr */ NULL);
     simulation->consumed_count = 0;
@@ -40,6 +42,7 @@ simulation_t* simulation_create() {
 }
 
 void simulation_destroy(simulation_t* simulation) {
+  // Destruimos en orden inverso o la inicializacion
   assert(simulation);
   pthread_mutex_destroy(&simulation->can_access_consumed_count);
   sem_destroy(&simulation->can_consume);
