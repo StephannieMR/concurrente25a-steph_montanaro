@@ -1,0 +1,93 @@
+procedure simulation_step(current, next, time_step, thermal_diffusivity,
+    cell_dimensions, equilibrium_sensitivity, num_threads)
+  // Recursos compartidos
+  shared threads[num_threads]
+  shared thread_data[num_threads]
+  shared barrier
+  shared equilibrium_mutex
+  shared global_equilibrium := true
+  shared continue_simulation := true
+  
+  // Inicializar barrera y mutex
+  init_barrier(barrier, num_threads)
+  init_mutex(equilibrium_mutex)
+  
+  // Crear los hilos y asignar trabajo
+  for i := 0 to num_threads-1 do
+    // Configurar datos del hilo
+    thread_data[i].current := current
+    thread_data[i].next := next
+    thread_data[i].time_step := time_step
+    thread_data[i].thermal_diffusivity := thermal_diffusivity
+    thread_data[i].cell_dimensions := cell_dimensions
+    thread_data[i].equilibrium_sensitivity := equilibrium_sensitivity
+    thread_data[i].local_equilibrium := true
+    thread_data[i].thread_id := i
+    
+    // Calcular rango de filas para este hilo
+    calculate_thread_rows(num_threads, current.rows, thread_data[i].start_row,
+        thread_data[i].end_row, i)
+    
+    // Crear el hilo
+    create_thread(threads[i], do_calculations, thread_data[i])
+    if thread_creation_failed then
+      continue_simulation := false
+      wait_for_created_threads()
+      cleanup_resources()
+      return false
+    end if
+  end for
+  
+  // Esperar a que todos los hilos terminen sus cálculos
+  for i := 0 to num_threads-1 do
+    join_thread(threads[i])
+  end for
+  
+  // Liberar recursos
+  destroy_mutex(equilibrium_mutex)
+  destroy_barrier(barrier)
+  free(threads)
+  free(thread_data)
+  
+  return global_equilibrium
+end procedure
+
+// Función donde cada hilo realizar el calculo
+procedure do_calculations(thread_data)
+  // Procesar el rango de filas asignado sin sincronización
+  for row := thread_data.start_row to thread_data.end_row do
+    for col := 1 to thread_data.current.cols-2 do
+      // Calcular nueva temperatura usando la ecuacion
+      new_temp := calculate_heat_equation(thread_data.current, row, col, 
+                 thread_data.time_step, thread_data.thermal_diffusivity, 
+                 thread_data.cell_dimensions)
+      
+      thread_data.next.data[row][col] := new_temp
+      
+      // Verificar si se alcanzo el equilibrio en esta seccion de filas
+      if abs(new_temp - thread_data.current.data[row][col]) >
+      thread_data.equilibrium_sensitivity then
+        thread_data.local_equilibrium := false
+      end if
+    end for
+  end for
+  
+  // Sincronización: todos los hilos deben terminar sus cálculos antes de
+  // continuar al siguiente estado
+  synchronized_update_global_state(thread_data)
+end procedure
+
+procedure synchronized_update_global_state(thread_data)
+  // Primera barrera: esperar a que todos terminen sus cálculos
+  wait_at_barrier(thread_data.barrier)
+  
+  // Actualizar estado global de equilibrio
+  lock_mutex(thread_data.equilibrium_mutex)
+  if thread_data.local_equilibrium = false then
+    thread_data.global_equilibrium := false
+  end if
+  unlock_mutex(thread_data.equilibrium_mutex)
+  
+  // Segunda barrera: esperar a que todos conozcan el estado global
+  wait_at_barrier(thread_data.barrier)
+end procedure
