@@ -12,6 +12,7 @@
  * @see simulation.h para las funciones de simulación utilizadas.
  */
 
+#define _POSIX_C_SOURCE 200112L
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -192,6 +193,7 @@ int load_simulations(ProgramParams* params, SimulationSet* set) {
     printf("Numero total de simulaciones: %d\n\n", num_simulations);
     for (int i = 0; i < num_simulations; i++) {
         SimulationConfig* config = &set->simulations[i];
+        config->num_threads = params->num_threads;
         printf("Simulacion %d:\n", i + 1);
         printf("  Archivo de lamina inicial: %s\n",
             config->initial_plate_filename);
@@ -207,8 +209,8 @@ int load_simulations(ProgramParams* params, SimulationSet* set) {
         Matrix plate;
         if (read_matrix_file(params->data_directory,
             config->initial_plate_filename, &plate)) {
-            // print_matrix_info(&plate);
-            // print_matrix(&plate);
+            print_matrix_info(&plate);
+            print_matrix(&plate);
             printf("\n");
             // Liberar la memoria de la matriz
             for (unsigned long j = 0; j < plate.rows; j++) {

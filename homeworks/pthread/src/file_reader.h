@@ -30,6 +30,8 @@ typedef struct {
     double cell_dimensions;
     /**< Sensibilidad del punto de equilibrio (e). */
     double equilibrium_sensitivity;
+    /**< Cantidad de hilos a usar en la simulación. */
+    unsigned int num_threads;
 } SimulationConfig;
 
 /**

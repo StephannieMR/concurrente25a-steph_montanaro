@@ -12,6 +12,7 @@
  */
 
 #include <stdbool.h>
+#include <pthread.h>
 #include "file_reader.h"
 
 /**
@@ -24,6 +25,28 @@ typedef struct {
     char error_message[256];  /**< Mensaje de error (si lo hay). */
 } SimulationResult;
 
+/**
+ * @brief Estructura para datos compartidos entre todos los hilos.
+ */
+typedef struct {
+    Matrix* current;                  /**< Matriz con estado actual */
+    Matrix* next;                     /**< Matriz para estado siguiente */
+    SimulationConfig* config;         /**< Configuración de la simulación */
+    pthread_barrier_t* barrier;       /**< Barrera para sincronización */
+    bool* global_equilibrium;         /**< Flag de equilibrio global */
+    pthread_mutex_t* equilibrium_mutex; /**< Mutex para proteger flag global */
+} SharedThreadData;
+
+/**
+ * @brief Estructura para datos privados de cada hilo.
+ */
+typedef struct {
+    unsigned int start_row;           /**< Fila donde empieza este hilo */
+    unsigned int end_row;             /**< Fila donde termina este hilo */
+    bool local_equilibrium;           /**< Equilibrio en sección del hilo */
+    SharedThreadData* shared;         /**< Referencia a datos compartidos */
+    int thread_id;                    /**< Identificador del hilo */
+} ThreadArgs;
 
 /**
  * @brief Inicializa una matriz para almacenar el estado k+1.
@@ -33,21 +56,6 @@ typedef struct {
  * @return Puntero a la matriz creada o NULL en caso de error.
  */
 Matrix* initialize_matrix(unsigned long rows, unsigned long cols);
-
-/**
- * @brief Realiza un paso de simulación para calcular el estado siguiente (k+1).
- * 
- * @param current Matriz del estado actual (k).
- * @param next Matriz donde se almacenará el estado siguiente (k+1).
- * @param time_step Duración de cada paso de tiempo.
- * @param thermal_diffusivity Difusividad térmica.
- * @param cell_dimensions Dimensiones de cada celda.
- * @param equilibrium_sensitivity Sensibilidad del equilibrio térmico.
- * @return true si se alcanzó el equilibrio, false en caso contrario.
- */
-bool simulation_step(Matrix* current, Matrix* next, double time_step,
-    double thermal_diffusivity, double cell_dimensions,
-    double equilibrium_sensitivity);
 
 /**
  * @brief Guarda la matriz resultante de la simulación en un archivo TSV.
