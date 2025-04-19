@@ -73,7 +73,7 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
  * @return void* Valor de retorno requerido por pthread_create (no utilizado)
  */
 
- void* thread_simulation_step(void* arg) {
+void* thread_simulation_step(void* arg) {
     ThreadArgs* thread_data = (ThreadArgs*)arg;
     SharedThreadData* shared = thread_data->shared;
 
@@ -86,10 +86,10 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
     // Calcular la parte que no depende del estado anterior
     double dt_alpha_over_h2 = time_step * thermal_diffusivity /
                              (cell_dimensions * cell_dimensions);
-    
-    // Asegurar que las filas estén dentro de los límites válidos (sin incluir bordes)
-    unsigned int start = (thread_data->start_row == 0) ? 1 : thread_data->start_row;
-    unsigned int end = (thread_data->end_row >= shared->current->rows - 1) ? 
+    // Asegurar que las filas estén dentro de los límites válidos (sin bordes)
+    unsigned int start = (thread_data->start_row == 0) ? 1 :
+    thread_data->start_row;
+    unsigned int end = (thread_data->end_row >= shared->current->rows - 1) ?
                        shared->current->rows - 1 : thread_data->end_row;
 
     // Asumir que hay equilibrio hasta encontrar lo contrario
@@ -104,21 +104,18 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
                 shared->current->data[i][j+1] +    // Celda de la derecha
                 shared->current->data[i+1][j] +    // Celda de abajo
                 shared->current->data[i][j-1] -    // Celda de la izquierda
-                4 * shared->current->data[i][j]);  // Celda actual por sus 4 vecinas
-            
+                4 * shared->current->data[i][j]);  // Celda actual por 4 vecinas
             // Verificar si hay cambio significativo (no equilibrio)
             if (fabs(new_temp - shared->current->data[i][j]) >
             equilibrium_sensitivity) {
                 thread_data->local_equilibrium = false;
             }
-            
             // Actualizar la temperatura en la matriz siguiente
             shared->next->data[i][j] = new_temp;
         }
     }
     // Señalizar que este hilo ha terminado su trabajo
     pthread_barrier_wait(shared->barrier);
-    
     return NULL;
 }
 
@@ -240,21 +237,19 @@ bool initialize_simulation_matrices(Matrix* initial_matrix,
     return true;
 }
 
-void distribute_workload(int num_threads, unsigned long matrix_rows, ThreadArgs* thread_args) {
+void distribute_workload(int num_threads, unsigned long matrix_rows,
+    ThreadArgs* thread_args) {
     // Calcular cuantas filas procesa cada hilo
     unsigned int base_rows_per_thread = matrix_rows / num_threads;
     unsigned int remainder = matrix_rows % num_threads;
-    
     unsigned int current_row = 0;
     for (int i = 0; i < num_threads; i++) {
         thread_args[i].start_row = current_row;
-        
         // Distribuir el remainder para equilibrar la carga
         unsigned int rows_for_this_thread = base_rows_per_thread;
         if (i < (int) remainder) {
             rows_for_this_thread++;
         }
-        
         current_row += rows_for_this_thread;
         thread_args[i].end_row = current_row;
         thread_args[i].thread_id = i;
@@ -262,29 +257,26 @@ void distribute_workload(int num_threads, unsigned long matrix_rows, ThreadArgs*
     }
 }
 
-bool parallel_simulation_step( Matrix* current_state, Matrix* next_state,
+bool parallel_simulation_step(Matrix* current_state, Matrix* next_state,
     SimulationConfig* config, ThreadArgs* thread_args, pthread_t* threads,
     pthread_barrier_t* barrier, int num_threads) {
-    
     // Preparar datos compartidos para esta iteración
     SharedThreadData* shared_data = malloc(sizeof(SharedThreadData));
     shared_data->current = current_state;
     shared_data->next = next_state;
     shared_data->config = config;
     shared_data->barrier = barrier;
-    
     // Asumir equilibrio hasta que se demuestre lo contrario
     bool equilibrium_reached = true;
     shared_data->global_equilibrium = &equilibrium_reached;
-    
     // Configurar argumentos para cada hilo
     for (int i = 0; i < num_threads; i++) {
         thread_args[i].shared = shared_data;
     }
-    
     // Lanzar los hilos
     for (int i = 0; i < num_threads; i++) {
-        if (pthread_create(&threads[i], NULL, thread_simulation_step, &thread_args[i]) != 0) {
+        if (pthread_create(&threads[i], NULL, thread_simulation_step,
+            &thread_args[i]) != 0) {
             // Manejar error de creación de hilos
             fprintf(stderr, "Error creating thread %d\n", i);
             // Limpiar hilos ya creados
@@ -295,28 +287,27 @@ bool parallel_simulation_step( Matrix* current_state, Matrix* next_state,
             return false;
         }
     }
-    
     // Esperar a que todos los hilos terminen
     for (int i = 0; i < num_threads; i++) {
         pthread_join(threads[i], NULL);
     }
-
     for (int i = 0; i < num_threads; i++) {
         if (!thread_args[i].local_equilibrium) {
             equilibrium_reached = false;
             break;
         }
     }
-    
+    free(shared_data);
     return equilibrium_reached;
 }
 
 void run_simulation_loop(Matrix** current_state, Matrix** next_state,
     SimulationConfig* config, SimulationResult* result) {
     // Inicializar recursos para los hilos
-    pthread_t* threads = (pthread_t*)malloc(config->num_threads * sizeof(pthread_t));
-    ThreadArgs* thread_args = (ThreadArgs*)malloc(config->num_threads * sizeof(ThreadArgs));
-    
+    pthread_t* threads = (pthread_t*)malloc(config->num_threads *
+        sizeof(pthread_t));
+    ThreadArgs* thread_args = (ThreadArgs*)malloc(config->num_threads *
+        sizeof(ThreadArgs));
     if (!threads || !thread_args) {
         snprintf(result->error_message, sizeof(result->error_message),
                  "Error al asignar memoria para los hilos");
@@ -324,7 +315,6 @@ void run_simulation_loop(Matrix** current_state, Matrix** next_state,
         if (thread_args) free(thread_args);
         return;
     }
-    
     // Inicializar barrera para sincronización
     pthread_barrier_t barrier;
     if (pthread_barrier_init(&barrier, NULL, config->num_threads) != 0) {
@@ -334,35 +324,29 @@ void run_simulation_loop(Matrix** current_state, Matrix** next_state,
         free(thread_args);
         return;
     }
-    
     // Distribuir el trabajo entre los hilos
-    distribute_workload(config->num_threads, (*current_state)->rows, thread_args);
-    
+    distribute_workload(config->num_threads, (*current_state)->rows,
+    thread_args);
     // Inicializar contador de estados
     result->states_k = 0;
     Matrix* temp;
-    
     // Bucle principal de simulación
     while (true) {
         // Ejecutar un paso de simulación en paralelo
         bool equilibrium = parallel_simulation_step(*current_state, *next_state,
             config, thread_args, threads, &barrier, config->num_threads);
-        
         // Intercambiar las matrices de estado
         temp = *current_state;
         *current_state = *next_state;
         *next_state = temp;
-        
         // Incrementar contador de iteraciones
         result->states_k++;
-        
         // Verificar si se alcanzó el equilibrio
         if (equilibrium) {
             result->equilibrium = true;
             break;
         }
     }
-    
     // Limpiar recursos
     pthread_barrier_destroy(&barrier);
     free(threads);
