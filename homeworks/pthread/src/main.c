@@ -210,7 +210,7 @@ int load_simulations(ProgramParams* params, SimulationSet* set) {
         if (read_matrix_file(params->data_directory,
             config->initial_plate_filename, &plate)) {
             print_matrix_info(&plate);
-            print_matrix(&plate);
+            // print_matrix(&plate);
             printf("\n");
             // Liberar la memoria de la matriz
             for (unsigned long j = 0; j < plate.rows; j++) {

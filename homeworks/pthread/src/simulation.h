@@ -22,7 +22,7 @@ typedef struct {
     bool equilibrium;         /**< Indica si se alcanzó el equilibrio. */
     unsigned int states_k;    /**< Número de iteraciones realizadas. */
     Matrix* final_state;      /**< Estado final de la lámina. */
-    char error_message[256];  /**< Mensaje de error (si lo hay). */
+    char error_message[512];  /**< Mensaje de error (si lo hay). */
 } SimulationResult;
 
 /**
