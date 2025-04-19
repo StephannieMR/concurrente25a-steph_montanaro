@@ -53,13 +53,13 @@ Una vez copilado el proyecto se puede ejecutar de las siguientes forma:
 
 - Opción directa:
 [source]
-bin/serial <archivo_trabajo> <directorio_datos>
+bin/serial <archivo_trabajo> <directorio_datos> <numero_hilos>
 
 - Opción utilizando Makefile:
 [source]
-make run ARGS="<archivo_trabajo> <directorio_datos>"
+make run ARGS="<archivo_trabajo> <directorio_datos> <numero_hilos>"
 
-Donde _<archivo_trabajo>_ es el nombre del archivo de trabajo que se va utilizar para la simulación y _<directorio_datos>_ es el nombre del directorio que contiene el archivo de trabajo .txt y los archivos .bin de los estados iniciales de las láminas a utilizar en la simulación.
+Donde _<archivo_trabajo>_ es el nombre del archivo de trabajo que se va utilizar para la simulación, _<directorio_datos>_ es el nombre del directorio que contiene el archivo de trabajo .txt y los archivos .bin de los estados iniciales de las láminas a utilizar en la simulación y _<numero_hilos>_ es la cantidad de hils con los ue se quiere realizar la simulación, si este valor queda vacio, se supone que se usa la misma cantidad de nucleos del equipo.
 
 Por ejemplo, de manera base este programa contiene una carpeta _jobs_ que contiene un archivo de trabajo y 2 láminas, para poder usarlas para ejecutar la simulación se peude utilizar uno de los siguientes comandos:
 
