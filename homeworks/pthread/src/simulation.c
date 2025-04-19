@@ -66,13 +66,14 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
     return matrixk1;
 }
 
- /**
- * @brief Funcion que ejecutara cada hilo para calcular su parte de la matriz.
+/**
+ * @brief Función ejecutada por cada hilo para calcular un paso de simulación
+ * @param arg Argumentos del hilo (ThreadArgs*)
+ * @return NULL
  * 
- * @param arg Puntero a la estructura ThreadArgs con los datos del hilo
- * @return void* Valor de retorno requerido por pthread_create (no utilizado)
+ * Esta función calcula la temperatura para un rango de filas asignado, usa
+ * la ecuación de difusión térmica y verifica el equilibrio local.
  */
-
 void* thread_simulation_step(void* arg) {
     ThreadArgs* thread_data = (ThreadArgs*)arg;
     SharedThreadData* shared = thread_data->shared;
@@ -178,6 +179,15 @@ void copy_matrix(Matrix* dest, Matrix* src) {
     }
 }
 
+/**
+ * @brief Carga la placa inicial desde archivo
+ * @param config Configuración de la simulación
+ * @param data_directory Directorio con los datos
+ * @param result Estructura para resultados/errores
+ * @return Matriz cargada o NULL en caso de error
+ * 
+ * @note Si falla, result->error_message contendrá el mensaje de error
+ */
 Matrix* load_initial_plate(SimulationConfig* config,
     const char* data_directory, SimulationResult* result) {
     // Leer la matriz inicial
@@ -203,11 +213,8 @@ Matrix* load_initial_plate(SimulationConfig* config,
         return NULL;
     }
     // Copiar la matriz inicial al estado actual
-    for (unsigned long i = 0; i < initial_plate.rows; i++) {
-        for (unsigned long j = 0; j < initial_plate.cols; j++) {
-            plate_matrix->data[i][j] = initial_plate.data[i][j];
-        }
-    }
+    copy_matrix(plate_matrix, &initial_plate);
+
     // Liberar la matriz temporal
     for (unsigned long i = 0; i < initial_plate.rows; i++) {
         free(initial_plate.data[i]);
@@ -216,6 +223,14 @@ Matrix* load_initial_plate(SimulationConfig* config,
     return plate_matrix;
 }
 
+/**
+ * @brief Inicializa las matrices para la simulación
+ * @param initial_matrix Matriz inicial
+ * @param current_state Puntero para matriz estado actual
+ * @param next_state Puntero para matriz siguiente estado
+ * @param result Estructura para resultados/errores
+ * @return true si éxito, false en caso de error
+ */
 bool initialize_simulation_matrices(Matrix* initial_matrix,
     Matrix** current_state, Matrix** next_state, SimulationResult* result) {
     // Crear matrices para el estado actual y el siguiente
@@ -237,6 +252,15 @@ bool initialize_simulation_matrices(Matrix* initial_matrix,
     return true;
 }
 
+/**
+ * @brief Distribuye el trabajo entre hilos
+ * @param num_threads Número de hilos
+ * @param matrix_rows Filas totales de la matriz
+ * @param thread_args Arreglo de argumentos para hilos
+ * 
+ * Divide las filas de la matriz entre los hilos disponibles, distribuyendo
+ * equitativamente la carga de trabajo.
+ */
 void distribute_workload(int num_threads, unsigned long matrix_rows,
     ThreadArgs* thread_args) {
     // Calcular cuantas filas procesa cada hilo
@@ -257,6 +281,17 @@ void distribute_workload(int num_threads, unsigned long matrix_rows,
     }
 }
 
+/**
+ * @brief Ejecuta un paso completo de simulación en paralelo
+ * @param current_state Matriz estado actual
+ * @param next_state Matriz siguiente estado
+ * @param config Configuración de simulación
+ * @param thread_args Argumentos para hilos
+ * @param threads Arreglo de identificadores de hilos
+ * @param barrier Barrera de sincronización
+ * @param num_threads Número de hilos
+ * @return true si se alcanzó equilibrio, false si no
+ */
 bool parallel_simulation_step(Matrix* current_state, Matrix* next_state,
     SimulationConfig* config, ThreadArgs* thread_args, pthread_t* threads,
     pthread_barrier_t* barrier, int num_threads) {
@@ -301,6 +336,15 @@ bool parallel_simulation_step(Matrix* current_state, Matrix* next_state,
     return equilibrium_reached;
 }
 
+/**
+ * @brief Bucle principal de simulación
+ * @param current_state Puntero a matriz estado actual
+ * @param next_state Puntero a matriz siguiente estado
+ * @param config Configuración de simulación
+ * @param result Resultados de simulación
+ * 
+ * Ejecuta iteraciones hasta alcanzar equilibrio térmico o máximo de iteraciones.
+ */
 void run_simulation_loop(Matrix** current_state, Matrix** next_state,
     SimulationConfig* config, SimulationResult* result) {
     // Inicializar recursos para los hilos

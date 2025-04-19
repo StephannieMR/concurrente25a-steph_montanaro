@@ -171,6 +171,8 @@ int initialize_params(int argc, char *argv[], ProgramParams* params) {
                 "el sistema.\n");
         }
         params->num_threads = user_threads;
+        printf("Usando %d hilos.\n",
+            params->num_threads);
     }
     // Asegurar que el directorio de salida existe
     if (ensure_directory_exists(params->output_dir) != 0) {
