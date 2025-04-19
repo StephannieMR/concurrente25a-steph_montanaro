@@ -34,7 +34,6 @@ typedef struct {
     SimulationConfig* config;         /**< Configuración de la simulación */
     pthread_barrier_t* barrier;       /**< Barrera para sincronización */
     bool* global_equilibrium;         /**< Flag de equilibrio global */
-    pthread_mutex_t* equilibrium_mutex; /**< Mutex para proteger flag global */
 } SharedThreadData;
 
 /**
