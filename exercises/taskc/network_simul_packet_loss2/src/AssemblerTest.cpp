@@ -14,6 +14,8 @@ AssemblerTest::AssemblerTest(int consumerDelay, double packageLossProbability,
 int AssemblerTest::run() {
   // Start the forever loop to consume all the messages that arrive
   this->consumeLoop();
+  // Mensaje de terminacion, funciona como señal para que los demas hilos
+  // tambien puedan terminar ordenadamente
   this->produce(NetworkMessage());
   // If the forever loop finished, no more messages will arrive
   // Print statistics
@@ -28,9 +30,9 @@ void AssemblerTest::consume(NetworkMessage data) {
   if (Util::random(0.0, 100.0) < this->packageLossProbability) {
     ++this->lostMessages;
   } else {
-    // EL minimo debe ser uno por la cantidad de consumidores
-    // Numero entre 1 y 3
-    data.target = Util::random(1, this->consumerCount);
+    // En esta version ya no es necesario cambiar el destino del paquete
+    // solo se deja tal y como estaba
+    // data.target = Util::random(1, this->consumerCount);
     this->produce(data);
   }
 }

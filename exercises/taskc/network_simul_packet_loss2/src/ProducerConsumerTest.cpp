@@ -23,6 +23,7 @@ const char* const usage =
 
 ProducerConsumerTest::~ProducerConsumerTest() {
   delete this->producer;
+  delete this->assembler;
   delete this->dispatcher;
   for (ConsumerTest* consumer : this->consumers) {
     delete consumer;
@@ -98,6 +99,11 @@ void ProducerConsumerTest::connectQueues() {
       , this->consumers[index]->getConsumingQueue());
       // Los hilos no se comunican entre ellos, todos se hace por colas
   }
+  // El productor ya no produce hacia el repartidor, sino que va directamente
+  // al ensamblador. Ahora el El ensamblador está entre el productor y el
+  // repartidor :D
+  /* this->dispatcher->registerRedirect(this->consumerCount + 1
+    , this->assembler->getConsumingQueue()); */
   // Assembler returns packages that were not lost to the dispatcher
   this->assembler->setProducingQueue(this->dispatcher->getConsumingQueue());
 }

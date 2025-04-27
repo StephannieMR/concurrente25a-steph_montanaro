@@ -1,4 +1,4 @@
-= Ejercicio 27 [network_simul_packet_loss]
+= Ejercicio 29 [network_simul_packet_loss2]
 :experimental:
 :nofooter:
 :source-highlighter: pygments
@@ -26,3 +26,17 @@ Info	Consumer	416 messages consumed
 Info	Consumer	404 messages consumed
 Info	Assembler	180 messages lost
 ----
+
+Modifique su solución al Ejercicio 27 [network_simul_packet_loss] para que el hilo que extravía paquetes esté ubicado entre el productor y el repartidor, de tal forma, que el porcentaje de pérdida de paquetes afecte a todos los paquetes y no una fracción de los mensajes de red.
+
+¿Cuántas líneas de código debió modificar para reflejar este cambio? ¿Cuántas de esas líneas fueron en la implementación de su (a) productor, (b) repartidor, (c) consumidor, (d) ensamblador, y (e) controlador de la simulación?
+
+A. *Productor 0 líneas:* El productor sigue trabajando de la misma manera que en el anterior.
+
+B. *Repartidor 0 líneas:* El repartidor sigue trabajando de la misma manera que en el anterior.
+
+C. *Consumidor 0 líneas:* El consumidor sigue trabajando de la misma manera que en el anterior.
+
+D. *Ensamblador 2 líneas:* Ahora en el momento de correr se agrega una condición de parada para los hilos y en el momento de si el mensaje se pierde o no, en caso negativo, no es necesario que cambie la dirección a dónde iba el paquete, solo lo reporduce igual a como estaba.
+
+E. *Controlador 1 línea:* Ahora en el momento de conectar las colas el productor no produce hacia el repartidor, si no que lo hace hacia el ensamblador, es decir, el ensamblador está entre el productor y el repartidor. Todos los paquetes pasan por el ensamblador, por lo que, aunque la probabilidad de que se pierda un paquete sea la misma, la cantidad total de paquetes que se pierden es más alta. 
