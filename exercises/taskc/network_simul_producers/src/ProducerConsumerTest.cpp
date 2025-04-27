@@ -22,6 +22,7 @@ const char* const usage =
   "Delays are in milliseconds, negatives are maximums for random delays\n";
 
 ProducerConsumerTest::~ProducerConsumerTest() {
+  // Ahora se necesita un ciclo extra para borrar cada productor
   for (ProducerTest* producer : this->producers) {
     delete producer;
   }
@@ -59,6 +60,8 @@ int ProducerConsumerTest::analyzeArguments(int argc, char* argv[]) {
   int index = 1;
   this->packageCount = std::strtoull(argv[index++], nullptr, 10);
   this->remainingPackageToProduce = this->packageCount;
+  // Se necesita contar los productores tambien
+  this->producerCount = std::strtoull(argv[index++], nullptr, 10);
   this->consumerCount = std::strtoull(argv[index++], nullptr, 10);
   this->productorDelay = std::atoi(argv[index++]);
   this->dispatcherDelay = std::atoi(argv[index++]);
@@ -69,8 +72,10 @@ int ProducerConsumerTest::analyzeArguments(int argc, char* argv[]) {
 }
 
 void ProducerConsumerTest::createThreads() {
+  // Ahora en necesario crear varios ProducerTest
   // Crear los objetos para la simualcion
   this->producers.resize(this->producerCount);
+  // Se recorre cada uno para inicializar sus campos
   for (size_t index = 0; index < this->producerCount; ++index) {
     this->producers[index] = new ProducerTest(this->packageCount
       , this->productorDelay
@@ -81,7 +86,7 @@ void ProducerConsumerTest::createThreads() {
       , this->canAccessRemainingPackageToProduce);
     assert(this->producers[index]);
   }
-  // // Repartidor
+  // Repartidor
   this->dispatcher = new DispatcherTest(this->dispatcherDelay);
   this->dispatcher->createOwnQueue();
   // Create each consumer
@@ -102,6 +107,7 @@ void ProducerConsumerTest::createThreads() {
 
 // Conectelos entre ellos (flechas rojas)
 void ProducerConsumerTest::connectQueues() {
+  // Cada productor debe poner su trabajo en la cola del ensamblador
   // Producer push network messages to the dispatcher queue
   // EL productor no es dueño de la cola donde produce, solo las usa
   for (size_t index = 0; index < this->producerCount; ++index) {
@@ -120,7 +126,7 @@ void ProducerConsumerTest::connectQueues() {
 
 // Mandarlo a correr
 void ProducerConsumerTest::startThreads() {
-  // Esto pasa en un hilo aparte
+  // Se inicializa cada productor como un hilo aparte
   for (size_t index = 0; index < this->producerCount; ++index) {
     this->producers[index]->startThread();
   }
@@ -134,6 +140,7 @@ void ProducerConsumerTest::startThreads() {
 
 // Hacer join
 void ProducerConsumerTest::joinThreads() {
+  // Se espera a que todos los productores terminen su trabajo
   for (size_t index = 0; index < this->producerCount; ++index) {
     this->producers[index]->waitToFinish();
   }

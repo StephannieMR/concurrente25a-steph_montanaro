@@ -30,7 +30,7 @@ void AssemblerTest::consume(NetworkMessage data) {
   } else {
     // EL minimo debe ser uno por la cantidad de consumidores
     // Numero entre 1 y 3
-    data.target = Util::random(1, this->consumerCount);
+    // data.target = Util::random(1, this->consumerCount);
     this->produce(data);
   }
 }

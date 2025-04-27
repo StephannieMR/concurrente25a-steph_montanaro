@@ -25,6 +25,7 @@ class ProducerConsumerTest {
  private:
   /// Number of packages to be produced
   size_t packageCount = 0;
+  // Ahora se recibe como parametro la cantidad de productores
   /// Number of producer threads
   size_t producerCount = 0;
   /// Number of consumer threads
@@ -39,10 +40,14 @@ class ProducerConsumerTest {
   double packageLossProbability = 0.0;
 
  private:
+  // Controlador compartido que dice cuantos paquetes quedan por producir
   /// Shared counter for producers
   long long remainingPackageToProduce = 0;
+  // mutex para evitar condiciones de carrera en la variable de arriba, es el
+  //  control de concurrencia para que los productores se repartan la carga.
   /// Protects the counter of remaining packages to be produced
   std::mutex canAccessRemainingPackageToProduce;
+  // Ahora tenemos un vecor para guardar a varios hilos productores
   /// Producer of the simulated network messages
   std::vector<ProducerTest*> producers;
   /// A dispatcher of the of the simulated network messages

@@ -1,4 +1,4 @@
-= Ejercicio 27 [network_simul_packet_loss]
+= Ejercicio 30 [network_simul_producers]
 :experimental:
 :nofooter:
 :source-highlighter: pygments
@@ -26,3 +26,5 @@ Info	Consumer	416 messages consumed
 Info	Consumer	404 messages consumed
 Info	Assembler	180 messages lost
 ----
+
+Modifique la simulación de red para recibir la cantidad de productores en el segundo argumento de línea de comandos. Cree tantos productores como indica el usuario y todos producen en la misma cola. Utilice mecanismos de control de concurrencia para que los productores se repartan la carga de creación de mensajes de red.

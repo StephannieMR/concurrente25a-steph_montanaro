@@ -20,10 +20,23 @@ class ProducerTest : public Producer<NetworkMessage> {
   int productorDelay = 0;
   /// Number of consumer threads
   size_t consumerCount = 0;
+  // Nuevos parametros para los productores
+  /// Number of producer that I am starting from 0
+  size_t producerNumber = 0;
+  /// Number of producer threads
+  size_t producerCount = 0;
+  /// Shared counter for producers
+  long long& remainingPackageToProduce;
+  /// Protects the counter of remaining packages to be produced
+  std::mutex& canAccessRemainingPackageToProduce;
 
  public:
   /// Constructor
-  ProducerTest(size_t packageCount, int productorDelay, size_t consumerCount);
+  // Ahora tiene que manejar 7 parametros
+  ProducerTest(size_t packageCount, int productorDelay, size_t consumerCount,
+    const size_t producerNumber, const size_t producerCount,
+    long long& remainingPackageToProduce,
+    std::mutex& canAccessRemainingPackageToProduce);
   /// Do the message production in its own execution thread
   int run() override;
   /// Creates a simulation message to be sent by the network
