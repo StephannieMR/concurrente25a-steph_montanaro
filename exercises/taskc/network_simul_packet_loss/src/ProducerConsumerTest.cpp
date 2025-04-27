@@ -23,6 +23,7 @@ const char* const usage =
 
 ProducerConsumerTest::~ProducerConsumerTest() {
   delete this->producer;
+  delete this->assembler;
   delete this->dispatcher;
   for (ConsumerTest* consumer : this->consumers) {
     delete consumer;
