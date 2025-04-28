@@ -1,4 +1,4 @@
-= Ejercicio 30 [network_simul_producers]
+= Ejercicio 32 [network_simul_bounded]
 :experimental:
 :nofooter:
 :source-highlighter: pygments
@@ -28,3 +28,7 @@ Info	Assembler	180 messages lost
 ----
 
 Modifique la simulación de red para recibir la cantidad de productores en el segundo argumento de línea de comandos. Cree tantos productores como indica el usuario y todos producen en la misma cola. Utilice mecanismos de control de concurrencia para que los productores se repartan la carga de creación de mensajes de red.
+
+Modifique la simulación de red para recibir en un argumento de línea de comandos la capacidad máxima de paquetes que cabe en cada cola de la simulación. Modifique la plantilla Queue para que represente un buffer acotado. Sugerencia, agregue un semárofo canProduce que se inicialice en esta capacidad indicada por el usuario en el constructor de la cola. Si este número no se provee, suponga el número más grande que permite un semáforo en POSIX, indicado por la constante SEM_VALUE_MAX declarada en <climits>.
+
+Corra su simulación de red con diferentes límites en las colas ¿Se afecta el tiempo de ejecución?

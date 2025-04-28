@@ -2,6 +2,7 @@
 
 #include "ConsumerTest.hpp"
 #include "Log.hpp"
+#include "Util.hpp"
 
 ConsumerTest::ConsumerTest(int consumerDelay)
   : consumerDelay(consumerDelay) {
@@ -20,5 +21,6 @@ int ConsumerTest::run() {
 
 void ConsumerTest::consume(NetworkMessage data) {
   (void)data;
+  Util::sleepFor(this->consumerDelay);
   ++this->receivedMessages;
 }

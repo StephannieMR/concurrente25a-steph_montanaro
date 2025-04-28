@@ -53,7 +53,7 @@ int ProducerConsumerTest::start(int argc, char* argv[]) {
 
 int ProducerConsumerTest::analyzeArguments(int argc, char* argv[]) {
   // 7 + 1 arguments are mandatory
-  if (argc != 8) {
+  if (argc < 8) {
     std::cout << usage;
     return EXIT_FAILURE;
   }
@@ -67,6 +67,9 @@ int ProducerConsumerTest::analyzeArguments(int argc, char* argv[]) {
   this->dispatcherDelay = std::atoi(argv[index++]);
   this->consumerDelay = std::atoi(argv[index++]);
   this->packageLossProbability = std::atof(argv[index++]);
+  if (argc >= 9) {
+    this->queueCapacity = std::strtoul(argv[index++], nullptr, 10);
+  }
   // TODO(any): Validate that given arguments are fine
   return EXIT_SUCCESS;
 }
@@ -96,7 +99,7 @@ void ProducerConsumerTest::createThreads() {
     this->consumers[index] = new ConsumerTest(this->consumerDelay);
     assert(this->consumers[index]);
     // El que consume de una cola es el dueño de sus colas
-    this->consumers[index]->createOwnQueue();
+    this->consumers[index]->createOwnQueue(this->queueCapacity);
   }
   // Inicializacion del repartidor y necesita saber la cantidad de consumidores
   // para saber a donde redeccionar los paquetes

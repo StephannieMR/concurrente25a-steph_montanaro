@@ -3,6 +3,7 @@
 #ifndef QUEUE_HPP
 #define QUEUE_HPP
 
+#include <climits>
 #include <mutex>
 #include <queue>
 
@@ -24,6 +25,8 @@ class Queue {
   /// All read or write operations are mutually exclusive
   // Mutex para hacer a cola threads safe
   std::mutex mutex;
+  /// Indicates if there are room to store a new product in the queue
+  Semaphore canProduce;
   /// Indicates if there are consumable elements in the queue
   Semaphore canConsume;
   /// Contains the actual data shared between producer and consumer
@@ -31,8 +34,9 @@ class Queue {
 
  public:
   /// Constructor
-  Queue()
-    : canConsume(0) {
+  explicit Queue(const unsigned capacity = SEM_VALUE_MAX)
+    : canProduce(capacity)
+    , canConsume(0) {
   }
 
   /// Destructor
@@ -58,6 +62,7 @@ class Queue {
     DataType result = this->queue.front();
     this->queue.pop();
     this->mutex.unlock();
+    this->canProduce.signal();
     return result;
   }
 };
