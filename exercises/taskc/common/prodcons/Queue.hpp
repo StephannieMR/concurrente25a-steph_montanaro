@@ -25,6 +25,7 @@ class Queue {
   /// All read or write operations are mutually exclusive
   // Mutex para hacer a cola threads safe
   std::mutex mutex;
+  // Semaforo para limitar la produccion
   /// Indicates if there are room to store a new product in the queue
   Semaphore canProduce;
   /// Indicates if there are consumable elements in the queue
@@ -34,6 +35,8 @@ class Queue {
 
  public:
   /// Constructor
+  // Se agrega capacity para acotar el tamaño de la cola
+  // Si no se proporciona una capacidad se usa la maxima que deja POSIX
   explicit Queue(const unsigned capacity = SEM_VALUE_MAX)
     : canProduce(capacity)
     , canConsume(0) {
@@ -47,6 +50,9 @@ class Queue {
   /// Produces an element that is pushed in the queue
   /// The semaphore is increased to wait potential consumers
   void enqueue(const DataType& data) {
+    // Si el bufer esta lleno, se bloquea hasta que haya espacio
+    // Se asegura de que no se pueda insertar en la cola si ya esta llena
+    this->canProduce.wait();
     this->mutex.lock();
     this->queue.push(data);
     this->mutex.unlock();
@@ -62,6 +68,8 @@ class Queue {
     DataType result = this->queue.front();
     this->queue.pop();
     this->mutex.unlock();
+    // Cada vez que un consumidor retira un elemento, se incrementa para indicar
+    // que ahora hay espacio libre.
     this->canProduce.signal();
     return result;
   }

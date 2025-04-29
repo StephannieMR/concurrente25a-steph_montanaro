@@ -53,6 +53,8 @@ int ProducerConsumerTest::start(int argc, char* argv[]) {
 
 int ProducerConsumerTest::analyzeArguments(int argc, char* argv[]) {
   // 7 + 1 arguments are mandatory
+  // Si se reciben menos de 8 argumentos, error
+  // Si son 8, se toma como que la cola no es acotada
   if (argc < 8) {
     std::cout << usage;
     return EXIT_FAILURE;
@@ -67,6 +69,7 @@ int ProducerConsumerTest::analyzeArguments(int argc, char* argv[]) {
   this->dispatcherDelay = std::atoi(argv[index++]);
   this->consumerDelay = std::atoi(argv[index++]);
   this->packageLossProbability = std::atof(argv[index++]);
+  // Si son 9, se toma la capacidad maxima de la cola
   if (argc >= 9) {
     this->queueCapacity = std::strtoul(argv[index++], nullptr, 10);
   }
@@ -91,7 +94,8 @@ void ProducerConsumerTest::createThreads() {
   }
   // Repartidor
   this->dispatcher = new DispatcherTest(this->dispatcherDelay);
-  this->dispatcher->createOwnQueue();
+  // Se crea la cola con la capacidad maxima establecida
+  this->dispatcher->createOwnQueue(this->queueCapacity);
   // Create each consumer
   // Solo son hios en memoria, aun no se han creados como elementos aparte
   this->consumers.resize(this->consumerCount);
@@ -99,13 +103,15 @@ void ProducerConsumerTest::createThreads() {
     this->consumers[index] = new ConsumerTest(this->consumerDelay);
     assert(this->consumers[index]);
     // El que consume de una cola es el dueño de sus colas
+    // La coal puede estar acotada
     this->consumers[index]->createOwnQueue(this->queueCapacity);
   }
   // Inicializacion del repartidor y necesita saber la cantidad de consumidores
   // para saber a donde redeccionar los paquetes
   this->assembler = new AssemblerTest(this->consumerDelay,
       this->packageLossProbability, this->consumerCount);
-  this->assembler->createOwnQueue();
+  // Cola que puede estar aoctada
+  this->assembler->createOwnQueue(this->queueCapacity);
 }
 
 // Conectelos entre ellos (flechas rojas)

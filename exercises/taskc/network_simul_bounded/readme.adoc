@@ -32,3 +32,27 @@ Modifique la simulación de red para recibir la cantidad de productores en el se
 Modifique la simulación de red para recibir en un argumento de línea de comandos la capacidad máxima de paquetes que cabe en cada cola de la simulación. Modifique la plantilla Queue para que represente un buffer acotado. Sugerencia, agregue un semárofo canProduce que se inicialice en esta capacidad indicada por el usuario en el constructor de la cola. Si este número no se provee, suponga el número más grande que permite un semáforo en POSIX, indicado por la constante SEM_VALUE_MAX declarada en <climits>.
 
 Corra su simulación de red con diferentes límites en las colas ¿Se afecta el tiempo de ejecución?
+Se hicieron 4 ejecuciones con los mismos argumentos pero con ditintos limites en las colas (10, 100, 100 y SEM_VALUE_MAX), a continuación se muestran los resultados:
+_ARGS= 10000 3 2 0 0 10 50 5 X_
+[%header,cols=2*]
+|===
+|Capacidad de la cola
+|Tiempo real (time)
+
+|1 (tamaño minimo)
+|real    0m27.470s
+
+|10
+|real    0m28.204s
+
+|100
+|real    0m27.253s
+
+|1000
+|real    0m28.522s
+
+|SEM_VALUE_MAX
+|real    0m28.310s
+|===
+
+Los tiempos de ejecución observados fueron muy similares entre los diferentes tamaños de cola, incluso cuando se utilizaron valores extremos como 1 o SEM_VALUE_MAX. Esto indica que, bajo estos parámetros, la capacidad de las colas no tiene un impacto significativo en el tiempo de ejecución total.

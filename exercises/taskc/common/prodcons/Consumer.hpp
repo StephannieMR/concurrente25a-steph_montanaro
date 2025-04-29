@@ -36,6 +36,7 @@ class Consumer : public virtual Thread {
   explicit Consumer(Queue<DataType>* consumingQueue = nullptr
     , const DataType& stopCondition = DataType()
     // Manejo si es cola propia
+    // Ahora tiene un maximo
     , bool createOwnQueue = false, unsigned queueCapacity = SEM_VALUE_MAX)
     : consumingQueue(consumingQueue)
     , stopCondition(stopCondition)
@@ -43,6 +44,7 @@ class Consumer : public virtual Thread {
     // Error if asked to create own queue and provided an existing one to use
     assert(!(createOwnQueue && consumingQueue));
     if (createOwnQueue) {
+      // Se pasa el maximo de la cola
       this->createOwnQueue(queueCapacity);
     }
   }
@@ -65,6 +67,8 @@ class Consumer : public virtual Thread {
   }
 
   /// Creates a new empty queue owned by this consumer
+  // Ahroa al crear la cola tiene un maximo
+  // SI no se expecifica, se toma el maximo que deja POSIX
   void createOwnQueue(unsigned capacity = SEM_VALUE_MAX) {
     assert(this->consumingQueue == nullptr);
     this->consumingQueue = new Queue<DataType>(capacity);

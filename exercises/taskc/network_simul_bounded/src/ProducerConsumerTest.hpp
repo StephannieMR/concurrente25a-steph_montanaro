@@ -40,6 +40,7 @@ class ProducerConsumerTest {
   /// Probability of assembler to lose packages
   double packageLossProbability = 0.0;
   /// Default capacity of all queues
+  // Se asume que es hasta el maximo si el usuario no lo establece
   unsigned queueCapacity = SEM_VALUE_MAX;
 
  private:

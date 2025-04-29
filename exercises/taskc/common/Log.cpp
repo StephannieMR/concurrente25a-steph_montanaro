@@ -1,6 +1,8 @@
 // Copyright 2021 Jeisson Hidalgo-Cespedes. Universidad de Costa Rica. CC BY 4.0
 
 #include <cassert>
+#include <iostream>
+#include <string>
 #include <stdexcept>
 
 #include "Log.hpp"
