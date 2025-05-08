@@ -1,13 +1,18 @@
 procedure main()
+  shared can_access_count:= semaphore(1)
   shared count := 0
   create_thread(thread_a)
   create_thread(thread_b)
 end procedure
 
 procedure thread_a()
-  count := count + 1
+  wait(can_access_count)
+    count := count + 1
+  signal(can_access_count)
 end procedure
 
 procedure thread_b()
-  count := count + 1
+  wait(can_access_count)
+    count := count + 1
+  signal(can_access_count)
 end procedure

@@ -13,6 +13,14 @@ end procedure
 
 procedure secondary()
   Statement A
+  wait(can_access_count)
+  count = count + 1
+  if count = thread_count then
+    for index := 0 to thread_count in steps of 1 do
+      signal(barrier)
+    end for
+  end if
+  wait(barrier)
   // Adapt rendezvous solution here
   // Statement B can be only executed until all threads have run Statement A
   Statement B

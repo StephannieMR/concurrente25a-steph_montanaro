@@ -1,10 +1,13 @@
 procedure main()
+  shared can_access_count:= semaphore(1)
   shared count := 0
   input const thread_count
   create_threads(thread_count, secondary)
 end procedure
 
 procedure secondary()
+  wait(can_access_count)
   // Critical section
   count := count + 1
+  signal(can_access_count)
 end procedure

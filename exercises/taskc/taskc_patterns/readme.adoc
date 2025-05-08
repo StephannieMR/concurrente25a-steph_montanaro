@@ -90,7 +90,8 @@ include::signalingw.pseudo[]
 ----
 
 Una solución a este problema se había hecho antes en el curso ¿recuerda en cuál ejemplo? +
-*Respuesta*: 
+*Respuesta*: hello_order_semaphor
+link:examples/pthreads/hello_order_semaphor/[2.7. hello_order_semaphor]
 
 
 
