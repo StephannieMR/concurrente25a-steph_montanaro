@@ -43,13 +43,15 @@ include::for_count.pseudo[]
 . ¿Cuál es el valor más grande que la variable compartida `count` podría llegar a obtener? ¿En qué rutas de ejecución se alcanza este valor?
 +
 ****
-*Respuesta*: 
+*Respuesta*: Si lo hilos corren en perfecta sincronización, cada uno aumentaría en 100 el contador por lo que en total `count` llegaría a 10000.
 ****
 
 . ¿Cuál es el menor valor que la variable compartida `count` podría llegar a obtener? ¿En qué rutas de ejecución se alcanza este valor?
 +
 ****
-*Respuesta*: 
+*Respuesta*: Hay 2 opciones:
+- Si todos los hilos corren en paralelo, se llega a 100.
+- Un hilo de ejecución pierde la CPU tras copiar el valor 0 de `count` a `temp`, y recupera la CPU cuando todos los demás hilos ya han terminado su ejecución.
 ****
 
 

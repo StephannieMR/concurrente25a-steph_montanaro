@@ -1,19 +1,41 @@
 procedure main()
+  shared count := 0
+  shared can_access_count := create_semaphore(1)
   ...
   // Stops all threads, but the first one that passess it passess the rest
-  shared turnstile := create_semaphore(0)
+  shared turnstile1 := create_semaphore(0)
+  shared turnstile2 := create_semaphore(1)
   ...
+  input shared const thread_count
+  create_threads(thread_count, secondary)
 end procedure
 
 procedure secondary()
   while true do
     Statement A
-    ...
-    // Use turnstile
-    wait(turnstile)
-    signal(turnstile)
-    ...
+     // Adapt rendezvous solution here
+     wait(can_access_count)
+     count := count + 1
+     if count = thread_count then
+       wait(turnstile2)
+       signal(turnstile1)
+     end if
+    signal(can_access_count)
+    wait(turnstile1)
+    signal(turnstile1)
+
     // Statement B can be only executed until all threads have run Statement A
     Statement B
+
+    // Adapt rendezvous solution here
+    wait(can_access_count)
+      count := count - 1
+      if count = 0 then
+        wait(turnstile1)
+        signal(turnstile2)
+      end if
+    signal(can_access_count)
+    wait(turnstile2)
+    signal(turnstile2)
   end while
 end procedure

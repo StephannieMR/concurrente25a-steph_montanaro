@@ -1,8 +1,13 @@
 procedure main()
   input shared thread_count
+  shared can_do_a := create_semaphores(thread_count, 0)
+  signal(can_do_a[0])
   create_threads(thread_count, secondary)
+  join_threads(thread_count)
 end procedure
 
 procedure secondary(thread_number)
+  wait(can_do_a[thread_number])
   statement a
+  signal(can_do_a[mod(thread_number + 1, thread_count)])
 end procedure

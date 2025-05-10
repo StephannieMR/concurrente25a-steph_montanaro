@@ -1,7 +1,25 @@
-Ruta 1:
+Ruta 1: imprime 5 y x queda con 7
 
 ----
-instr 1
-instr 2
-instr ...
+x := 5
+print(x)
+x := 7
 ----
+
+Ruta 2: imprime 5 y x queda con 5
+
+----
+x := 7
+x := 5
+print(x)
+----
+
+
+Ruta 3: imprime 7 y x queda con 7
+
+----
+x := 5
+x := 7
+print(x)
+----
+
