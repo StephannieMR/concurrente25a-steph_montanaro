@@ -19,7 +19,7 @@ $ scp -r directorio_origen usuario@10.84.19.15:~/ruta_destino
 
 Desde mi maquina local
 $ scp  usuario@10.84.19.15:~/ruta_origen ~/ruta_directorio_destino
-~ Significa que busque el home del ususario
+~ Significa que busque el home del ususario	
 . Significa que se en este directorio
 
 En el host se puede hacer todo lo que tenga que ver con manejo de archivos:
@@ -52,8 +52,13 @@ Ejemplo en cluster en el archivo batch-job-example.mpi:
 #SBATCH --overcommit          # Allow more processes than CPUs per node
 #SBATCH -J hostname           # Job name
 #SBATCH -o job.%j.txt         # Stdout output file (%j expands to jobId)
-#SBATCH -N 2                  # Total number of nodes requested
-#SBATCH -n 8                  # Total number of processes requested
+#SBATCH -N 1                  # Total number of nodes requested
+#SBATCH -n 16                  # Total number of processes requested
 #SBATCH -t 00:30:00           # Run time (hh:mm:ss) - 1 min
 #SBATCH -p normal             # Partition to use (default, normal, debug)
+prum ./archivo  Aqui va el programa que quiere correr, compilado en su forma distribidio
 ~~~
+
+$sbatch batch-archivo_a_correr     en job.%j va a estar todo lo que salga por la salida estandar
+
+$squeue para visulaizar las cola
