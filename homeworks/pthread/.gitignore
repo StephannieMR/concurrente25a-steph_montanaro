@@ -1,2 +1,6 @@
 output/
 *.tsv
+*.Identifier
+Zone.Identifier
+*.Zone.Identifier
+.DS_Store 
