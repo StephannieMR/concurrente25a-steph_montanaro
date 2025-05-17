@@ -1,4 +1,5 @@
 // Copyright <2025> <Stephannie Montanaro>
+// NOLINT(build/include_what_you_use)
 
 /**
  * @file matrix.c
