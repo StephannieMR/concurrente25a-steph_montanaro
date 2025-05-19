@@ -40,7 +40,7 @@ Para usarlo solo se debe de:
 1. Abrir una terminal
 2. Navegar hasta el proyecto
 
-    ../concurrente25a-steph_montanaro/homeworks/serial/
+    ../concurrente25a-steph_montanaro/homeworks/pthread/
 
 3. Ejecutar el comando para copilar
 
@@ -61,7 +61,7 @@ make run ARGS="<archivo_trabajo> <directorio_datos> <numero_hilos>"
 
 Donde _<archivo_trabajo>_ es el nombre del archivo de trabajo que se va utilizar para la simulación, _<directorio_datos>_ es el nombre del directorio que contiene el archivo de trabajo .txt y los archivos .bin de los estados iniciales de las láminas a utilizar en la simulación y _<numero_hilos>_ es la cantidad de hilos con los que se quiere realizar la simulación, si este valor queda vacio, se supone que se usa la misma cantidad de nucleos del equipo.
 
-Por ejemplo, de manera base este programa contiene una carpeta _jobs_ que contiene un archivo de trabajo y 2 láminas, para poder usarlas para ejecutar la simulación se peude utilizar uno de los siguientes comandos:
+Por ejemplo, de manera base este programa contiene una carpeta _jobs_ que contiene un archivo de trabajo y 2 láminas, para poder usarlas para ejecutar la simulación se puede utilizar uno de los siguientes comandos:
 
 [source]
 bin/serial job001.txt jobs
@@ -86,21 +86,68 @@ Ademas crea y/o guarda en el directorio _/output_ archivo(s) .bin con las temepr
 Para probar el desempeño de la versión concurrente en contraste con la serial, se realizaron mediciones con una simulación de gran tamaño y poco tiempo entre estados. Los resultados evidencian una reducción significativa en el tiempo de ejecución gracias a la paralelización eficiente del cálculo.
 
 === Resultados
-(_Espacio para los detalles de las pruebas, como las caracteristicas del equipo, la cantidad de simualciones, hilos y tamaño de la lamina, el manejo de tiempos atipicos..._)
+==== Entorno de Pruebas:
 
+* Clúster: Poás
+** Configuración de hradware:
+*** 4 cores por nodo.
+*** ~15.9 GB de RAM por nodo
 
-* *Versión serial*:
-** _Caso de prueba pequeño_:
-** _Caso de prueba grande_:
-* *Versión concurrente*:
-** _Caso de prueba pequeño_:
-** _Caso de prueba grande_:
+=== Análisis de perf
+. *Versión serial*:
+.. _Caso de prueba grande_ (job020):
 
-_(Por falta de tiempo y de acceso a un equipo adecuado para las mediciones, esta parte esta incompleta. Se completará en un futuro cercano, sin embargo, se asumirá que las mediciones fueron exitosas y se explicara porqué (modo teoríco))_
+    ----
+    Performance counter stats for './bin/serial job020.txt jobs':
 
-El tiempo de la versión concurrente en contraste con la serial para el caso de prueba pequeño no tiene una diferencia significativa. Esto ocurre porque el overhead de creación de hilos consume parte de la ganancia potencial. El problema es suficientemente pequeño para que la versión serial lo resuelva eficientemente y un solo hilo maneja bien el conjunto de datos completo en un solo hilo.
+        2,943,425.95 msec task-clock:u               #    0.924 CPUs utilized          
+                    0      context-switches:u        #    0.000 /sec                   
+                    0      cpu-migrations:u          #    0.000 /sec                   
+            1,280,002      page-faults:u             #  434.868 /sec                   
+   11,080,916,090,232      cycles:u                  #    3.765 GHz                    
+   25,974,185,946,438      instructions:u            #    2.34  insn per cycle         
+    1,368,241,105,994      branches:u                #  464.846 M/sec                  
+          765,831,669      branch-misses:u           #    0.06% of all branches        
 
-En cambio, para el caso de prueba de mayor tamaño se puede notar que la versión concurrente tiene un tiempo notablemente menor. Esto se debe a que la carga de trabajo se distribuye equitativamente entre los hilos, aprovechando todos los núcleos de la CPU, además, el costo de sincronización (barreras por iteración) se vuelve insignificante comparado con el tiempo de cálculo y cada hilo procesa bloques contiguos de memoria, optimizando el uso pues los hilos no interfieren los unos con los otros (_seguridad condicional_).
+        3187.002611375 seconds time elapsed
+
+        2933.676559000 seconds user
+        3.584551000 seconds sys
+    ----
+
+    - Tiempo real: **3187.00 s** (~53.1 min).  
+    - Uso de CPU: **92.4% de 1 core** (eficiente para carga monohilo). 
+
+. *Versión concurrente*:
+.. _Caso de prueba grande_ (job020 con 4 hilos):
+
+    ----
+    Performance counter stats for './bin/pthread job020.txt jobs':
+
+        4,658,706.96 msec task-clock:u               #    3.132 CPUs utilized          
+                    0      context-switches:u        #    0.000 /sec                   
+                    0      cpu-migrations:u          #    0.000 /sec                   
+            1,280,016      page-faults:u             #  274.758 /sec                   
+   16,289,493,276,182      cycles:u                  #    3.497 GHz                    
+   26,018,257,305,055      instructions:u            #    1.60  insn per cycle         
+    2,735,264,872,766      branches:u                #  587.130 M/sec                  
+        1,472,544,418      branch-misses:u           #    0.05% of all branches        
+
+        1487.398332317 seconds time elapsed
+
+        4550.540643000 seconds user
+        115.524543000 seconds sys
+    ----
+
+    - Tiempo real: **1487.40 s** (~24.8 min) → **Speedup de 2.14x**.  
+    - Uso de CPU: **3.13/4 cores** (78.3% de eficiencia). 
+
+=== Discusión de resultados
+El tiempo de la versión concurrente en contraste con la serial para casos de prueba pequeños _(como job001 o job002)_ no muestra una mejora signficativa frente a la ejecución serial e incluso puede llegar a durar más. Esto ocurre porque el overhead de creación de hilos consume parte de la ganancia potencial. El problema es suficientemente pequeño para que la versión serial lo resuelva eficientemente y un solo hilo maneja bien el conjunto de datos completo en un solo hilo.
+
+En cambio, para el caso de prueba de mayor tamaño _(como job020.txt)_ se puede notar que la versión concurrente tiene un tiempo notablemente menor, reduciendo el tiempo de ejecución de *3187 segundos (serial) a 1487 segundos (4 hilos)*, lo que representa una mejora de *2.14 veces*. Esto se debe a que la carga de trabajo se distribuye equitativamente entre los hilos, aprovechando todos los núcleos de la CPU. Cada hilo procesa bloques contiguos de memoria utilizando una estrategia de(_seguridad condicional_). Aunque el speedup no alcanzó el máximo teórico (4x), debido a la saturación de los recursos y al overhead de sincronización, la reducción de tiempo sigue siendo significativa.
+
+En conclusión, la paralelización con pthreads es especialmente beneficiosa para problemas de gran escala, donde el tiempo de cómputo justifica el costo de gestionar múltiples hilos.
 
 [[credits]]
 == Creditos y referencias
