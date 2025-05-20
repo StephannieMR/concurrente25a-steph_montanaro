@@ -40,8 +40,6 @@ Entre los aspectos que se pueden mejor se encuentra:
 [[serial_iter01]]
 === Iteración 1
 
-#Para cada iteración del ciclo de optimización, cree una subsección como esta. Resuma en máximo un párrafo en qué consiste la optimización. Su objetivo es que quien lea este documento entienda claramente qué se intentó mejorar. Provea trocitos de código fuente o pseudocódigo que ayude a entender la optimización potencial. Indique si el intento logró incrementar el desempeño. En caso de no lograrlo, conjeture la causa. Eso ayudaría a ahorrar tiempo a otras personas que tengan la misma inquietud.#
-
 En esta iteración se busca eliminar un cálculo redundante que se realiza en cada estado. Dentro del doble bucle que actualiza la temperatura de cada celda, se recalculaba una constante que sus tres componentes (alpha, delta_t, h) no se modifican durante la simulación. La idea es calcular este valor una única vez al inicio de cada paso y reutilizarlo puede reducir el número total de operaciones de punto flotante innecesarias. El cambio consiste en mover este cálculo fuera del bucle de iteración sobre la matriz.
 
 * *Código original:*
@@ -59,6 +57,13 @@ En esta iteración se busca eliminar un cálculo redundante que se realiza en ca
 * 3236.447609481 seconds time elapsed _(~56.276min)_
 
 Los resultados obtenidos mediante perf y callgrind mostraron que no hubo mejoras significativas en el tiempo de ejecución para casos de prueba grandes. De hecho, las mediciones evidencian tiempos casi idénticos o levemente superiores respecto a la versión original. Este comportamiento sugiere que el factor reubicado tiene un impacto computacional muy bajo en relación con el total de operaciones realizadas por iteración. Por lo que se concluye que sacar una constante del ciclo no tuvo impacto medible en este programa con un caso grande.
+
+[[serial_iter02]
+=== Iteración 2
+
+En esta iteración se busca hacer mejor uso de la memoria, se propuso una optimización enfocada en reducir el número de accesos indirectos a memoria. La idea es que en lugar de acceder repetidamente a elementos de la matriz se accedan solo una vez y se almacenan previamente en variables temporales los punteros a las filas relevantes (row_prev, row_current, row_next, etc.) y luego se accede mediante row_current[j]. En teoría, esots cambios reduce el número total de accesos a memoria por iteración, ya que se evitan accesos repetidos y se aprevecha mejor la localidad espacial.
+
+
 [[concurrent_optimizations]]
 == Optimizaciones concurrentes
 
