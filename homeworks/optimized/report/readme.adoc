@@ -15,8 +15,8 @@
 [%autowidth.stretch,options="header"]
 |===
 |Iter. |Etiqueta |Duración (s) |_Speedup_ |Descripción corta
-|0 |Serial0 |3187.00|1.00 |Versión serial inicial (Tarea01)
-|1 | | | |
+|0 |Serial0 |3187.00 _(~53.11 min)_|1.00 |Versión serial inicial (Tarea01)
+|1 |---- |3236.44 _(~53.94 min)_ | 0.98| Sacar el factor del `simulation_step`
 |2 | | | |
 |===
 
@@ -28,6 +28,8 @@ Entre los aspectos positivos del programa se encuentra el manejo de las láminas
 Otro punto positivo es separación modular del código: lectura, simulación y escritura de resultados. De forma que cada módulo se encarga de una parte concreta de la simualción. 
 
 Basado en el análisis perf y callgring la función simulation_step en el modulo de simulation.c domina el tiempo de ejecución (>99% de las instrucciones), lo que la convierte en el objetivo principal para optimización.
+
+image::../report/Callgrind_serial1.png[alt="Callgrind versión Serial1"]
 
 Entre los aspectos que se pueden mejor se encuentra:
 
@@ -50,7 +52,13 @@ En esta iteración se busca eliminar un cálculo redundante que se realiza en ca
 
     bool simulation_step(Matrix* current, Matrix* next, double dt_alpha_over_h2, double equilibrium_sensitivity);
 
+*Resultados de las 3 ejecuciones:*
 
+* 3239.092719235 seconds time elapsed _(~53.98 min)_
+* *3236.447609481 seconds time elapsed _(~53.94 min)_*
+* 3236.447609481 seconds time elapsed _(~56.276min)_
+
+Los resultados obtenidos mediante perf y callgrind mostraron que no hubo mejoras significativas en el tiempo de ejecución para casos de prueba grandes. De hecho, las mediciones evidencian tiempos casi idénticos o levemente superiores respecto a la versión original. Este comportamiento sugiere que el factor reubicado tiene un impacto computacional muy bajo en relación con el total de operaciones realizadas por iteración. Por lo que se concluye que sacar una constante del ciclo no tuvo impacto medible en este programa con un caso grande.
 [[concurrent_optimizations]]
 == Optimizaciones concurrentes
 
