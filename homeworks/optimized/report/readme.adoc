@@ -17,7 +17,8 @@
 |Iter. |Etiqueta |Duración (s) |_Speedup_ |Descripción corta
 |0 |Serial0 |3187.00 _(~53.11 min)_|1.00 |Versión serial inicial (Tarea01)
 |1 |---- |3236.44 _(~53.94 min)_ | 0.98| Sacar el factor del `simulation_step`
-|2 | | | |
+|2 |---- |3292.09 _(~54.87 min)_ | 0.96| Guardar referencias a memoria
+
 |===
 
 
@@ -27,7 +28,7 @@
 Entre los aspectos positivos del programa se encuentra el manejo de las láminas, el código usa dos matrices (current_state y next_state) para almacenar los estados k y k+1, respectivamente. Al final de cada paso, los punteros de estas matrices se intercambian para evitar copiar datos, mejorando la eficiencia. La idea es no tener más de 2 matrices en memoria a la vez, para evitar problemas, especialmente cuando estas son muy grandes.
 Otro punto positivo es separación modular del código: lectura, simulación y escritura de resultados. De forma que cada módulo se encarga de una parte concreta de la simualción. 
 
-Basado en el análisis perf y callgring la función simulation_step en el modulo de simulation.c domina el tiempo de ejecución (>99% de las instrucciones), lo que la convierte en el objetivo principal para optimización.
+Basado en el análisis perf y callgring la función simulation_step en el módulo de simulation.c domina el tiempo de ejecución (>99% de las instrucciones), lo que la convierte en el objetivo principal para optimización.
 
 image::../report/Callgrind_serial1.png[alt="Callgrind versión Serial1"]
 
@@ -58,11 +59,39 @@ En esta iteración se busca eliminar un cálculo redundante que se realiza en ca
 
 Los resultados obtenidos mediante perf y callgrind mostraron que no hubo mejoras significativas en el tiempo de ejecución para casos de prueba grandes. De hecho, las mediciones evidencian tiempos casi idénticos o levemente superiores respecto a la versión original. Este comportamiento sugiere que el factor reubicado tiene un impacto computacional muy bajo en relación con el total de operaciones realizadas por iteración. Por lo que se concluye que sacar una constante del ciclo no tuvo impacto medible en este programa con un caso grande.
 
-[[serial_iter02]
+[[serial_iter02]]
 === Iteración 2
 
-En esta iteración se busca hacer mejor uso de la memoria, se propuso una optimización enfocada en reducir el número de accesos indirectos a memoria. La idea es que en lugar de acceder repetidamente a elementos de la matriz se accedan solo una vez y se almacenan previamente en variables temporales los punteros a las filas relevantes (row_prev, row_current, row_next, etc.) y luego se accede mediante row_current[j]. En teoría, esots cambios reduce el número total de accesos a memoria por iteración, ya que se evitan accesos repetidos y se aprevecha mejor la localidad espacial.
+En esta iteración se busca hacer mejor uso de la memoria por lo que se propuso una optimización enfocada en reducir el número de accesos indirectos. La idea es que en lugar de acceder repetidamente a elementos de la matriz se accedan solo una vez y se almacenan previamente en variables temporales los punteros a las filas relevantes (row_prev, row_current, row_next, etc.) y luego se accede mediante row_current[j]. En teoría, estos cambios reduce el número total de accesos a memoria por iteración, ya que se evitan accesos repetidos y se aprovecha mejor la localidad espacial.
 
+* *Código original:*
+
+    double new_temp = current->data[i][j] + dt_alpha_over_h2 * (
+    current->data[i-1][j] +  // Celda de arriba
+    current->data[i][j+1] +  // Celda de la derecha
+    current->data[i+1][j] +  // Celda de abajo
+    current->data[i][j-1] -  // Celda de la izquierda
+    4 * current->data[i][j]);
+
+* *Nueva version:*
+
+    // Acceder una sola vez a estos valores para mejorar rendimiento
+    double center = row_current[j];  // Actual
+    double top = row_prev[j];  // Celda de arriba
+    double right = row_current[j+1];  // Celda de la derecha
+    double bottom = row_next[j];  // Celda de abajo
+    double left = row_current[j-1];  // Celda de la izquierda
+    // Aplicar la formula de transferencia de calor
+    double new_temp = center + dt_alpha_over_h2 * (top + right + bottom + left - 4 * center);
+
+
+*Resultados de las 3 ejecuciones:*
+
+* *3292.092719235 seconds time elapsed _(~54.87 min)_*
+* 3499.970998366 seconds time elapsed _(~58.33 min)_
+* 3646.544505395 seconds time elapsed _(~60.776min)_
+
+A pesar de que la segunda optimización buscaba reducir accesos repetitivos a memoria mediante variables intermedias, los resultados demostraron que el rendimiento no mejoró. Por el contrario, se observaron incrementos significativos en el tiempo de ejecución. Esto sugiere que el compilador ya aplicaba estrategias efectivas de optimización para estos accesos, y la intervención manual pudo haber alterado este acceso y complicado el manejo de punteros por las instrucciones adicionales. Por lo que se concluye que la segunda optimización no fue efectiva e incluso tuvo un impacto negativo en tiempo total de ejecución y se regresara a la versión anterior.
 
 [[concurrent_optimizations]]
 == Optimizaciones concurrentes
