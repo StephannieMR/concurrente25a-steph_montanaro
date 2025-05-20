@@ -15,7 +15,7 @@
 [%autowidth.stretch,options="header"]
 |===
 |Iter. |Etiqueta |Duración (s) |_Speedup_ |Descripción corta
-|0 |Serial0 | |1.00 |Versión serial inicial (Tarea01)
+|0 |Serial0 |3187.00|1.00 |Versión serial inicial (Tarea01)
 |1 | | | |
 |2 | | | |
 |===
@@ -24,14 +24,24 @@
 [[serial_iter00]]
 === Versión serial original (Tarea01)
 
-#Describa aquí qué aspectos tenía la versión serial no eficientes que podrían o fueron opitimizados luego. También aspectos que usted considera eficientes, los cuales explicarían por qué no amerita una optimización.#
+Entre los aspectos positivos del programa se encuentra el manejo de las láminas, el código usa dos matrices (current_state y next_state) para almacenar los estados k y k+1, respectivamente. Al final de cada paso, los punteros de estas matrices se intercambian para evitar copiar datos, mejorando la eficiencia. La idea es no tener más de 2 matrices en memoria a la vez, para evitar problemas, especialmente cuando estas son muy grandes.
+Otro punto positivo es separación modular del código: lectura, simulación y escritura de resultados. De forma que cada módulo se encarga de una parte concreta de la simualción. 
 
+Basado en el análisis perf y callgring la función simulation_step en el modulo de simulation.c domina el tiempo de ejecución (>99% de las instrucciones), lo que la convierte en el objetivo principal para optimización.
+
+Entre los aspectos que se pueden mejor se encuentra:
+- El factor del cálculo (la parte que no se relaciona con las celdas de la matriz) se calcula en cada iteración.
+- Los accesos a memoria son indirectos (matrix->data[i][j])
+- El uso de double** como representación de matriz dispersa la memoria.
 
 [[serial_iter01]]
 === Iteración 1
 
 #Para cada iteración del ciclo de optimización, cree una subsección como esta. Resuma en máximo un párrafo en qué consiste la optimización. Su objetivo es que quien lea este documento entienda claramente qué se intentó mejorar. Provea trocitos de código fuente o pseudocódigo que ayude a entender la optimización potencial. Indique si el intento logró incrementar el desempeño. En caso de no lograrlo, conjeture la causa. Eso ayudaría a ahorrar tiempo a otras personas que tengan la misma inquietud.#
 
+En esta iteración se busca eliminar un cálculo redundante que se realiza en cada estado. Dentro del doble bucle que actualiza la temperatura de cada celda, se recalculaba una constante que sus tres componentes (alpha, delta_t, h) no se modifican durante la simulación.
+
+La idea es calcular este valor una única vez al inicio de cada paso y reutilizarlo puede reducir el número total de operaciones de punto flotante innecesarias. El cambio consiste en mover este cálculo fuera del bucle de iteración sobre la matriz.
 
 
 
