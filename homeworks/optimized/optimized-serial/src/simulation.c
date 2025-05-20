@@ -46,7 +46,7 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
 
     // Guardar memoria para las columnas de cada fila
     for (unsigned long i = 0; i < rows; i++) {
-        matrixk1->data[i] = (double*)calloc(cols, sizeof(double));
+        matrixk1->data[i] = (double*)malloc(cols * sizeof(double));
         // Si no se pudo guardar memoria
         if (!matrixk1->data[i]) {
             // Liberar memoria ya guardada
@@ -56,6 +56,10 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
             free(matrixk1->data);
             free(matrixk1);
             return NULL;
+        }
+        // Inicializar a cero (podria usar un calloc desde el inicio :/)
+        for (unsigned long j = 0; j < cols; j++) {
+            matrixk1->data[i][j] = 0.0;
         }
     }
     return matrixk1;
@@ -68,22 +72,14 @@ bool simulation_step(Matrix* current, Matrix* next, double dt_alpha_over_h2,
     // Actualizar temperaturas de las celdas internas
     // Se ignoran los bordes porque de ahi es donde se esta inyectando calor
     for (unsigned long i = 1; i < current->rows - 1; i++) {
-        // Variables para evitar múltiples accesos a la matriz
-        double* row_prev = current->data[i-1];
-        double* row_current = current->data[i];
-        double* row_next = current->data[i+1];
-        double* row_next_output = next->data[i];
         for (unsigned long j = 1; j < current->cols - 1; j++) {
-            // Acceder una sola vez a estos valores para mejorar rendimiento
-            double center = row_current[j];  // Actual
-            double top = row_prev[j];  // Celda de arriba
-            double right = row_current[j+1];  // Celda de la derecha
-            double bottom = row_next[j];  // Celda de abajo
-            double left = row_current[j-1];  // Celda de la izquierda
             // Aplicar la formula de transferencia de calor
-            double new_temp = center + dt_alpha_over_h2 * (
-                top + right + bottom + left - 4 * center);
-
+            double new_temp = current->data[i][j] + dt_alpha_over_h2 * (
+                current->data[i-1][j] +  // Celda de arriba
+                current->data[i][j+1] +  // Celda de la derecha
+                current->data[i+1][j] +  // Celda de abajo
+                current->data[i][j-1] -  // Celda de la izquierda
+                4 * current->data[i][j]);  // Celda actual por sus 4 vecinas
             // Verificar si se llego al equilibrio
             // Si la diferencia entre Ti,jk+1 y Ti,jk es mayor a e
             if (fabs(new_temp - current->data[i][j]) >
@@ -91,7 +87,7 @@ bool simulation_step(Matrix* current, Matrix* next, double dt_alpha_over_h2,
                 equilibrium_reached = false;
             }
             // Actualizar la temperatura en la matriz siguiente
-            row_next_output[j] = new_temp;
+            next->data[i][j] = new_temp;
         }
     }
     return equilibrium_reached;
