@@ -39,14 +39,11 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols);
  * 
  * @param current Matriz del estado actual (k).
  * @param next Matriz donde se almacenará el estado siguiente (k+1).
- * @param time_step Duración de cada paso de tiempo.
- * @param thermal_diffusivity Difusividad térmica.
- * @param cell_dimensions Dimensiones de cada celda.
- * @param equilibrium_sensitivity Sensibilidad del equilibrio térmico.
- * @return true si se alcanzó el equilibrio, false en caso contrario.
+ * @param dt_alpha_over_h2 Factor constante para el cálculo de difusión térmica.
+ * @param equilibrium_sensitivity Sensibilidad del equilibrio térmico (ε).
+ * @return true si se alcanzó el equilibrio, false en caso contrario
  */
-bool simulation_step(Matrix* current, Matrix* next, double time_step,
-    double thermal_diffusivity, double cell_dimensions,
+bool simulation_step(Matrix* current, Matrix* next, double dt_alpha_over_h2,
     double equilibrium_sensitivity);
 
 /**

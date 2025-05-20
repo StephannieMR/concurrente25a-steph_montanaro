@@ -30,19 +30,25 @@ Otro punto positivo es separación modular del código: lectura, simulación y e
 Basado en el análisis perf y callgring la función simulation_step en el modulo de simulation.c domina el tiempo de ejecución (>99% de las instrucciones), lo que la convierte en el objetivo principal para optimización.
 
 Entre los aspectos que se pueden mejor se encuentra:
-- El factor del cálculo (la parte que no se relaciona con las celdas de la matriz) se calcula en cada iteración.
-- Los accesos a memoria son indirectos (matrix->data[i][j])
-- El uso de double** como representación de matriz dispersa la memoria.
+
+* El factor del cálculo (la parte que no se relaciona con las celdas de la matriz) se calcula en cada iteración.
+* Los accesos a memoria son indirectos (matrix->data[i][j])
+* El uso de double** como representación de matriz dispersa la memoria.
 
 [[serial_iter01]]
 === Iteración 1
 
 #Para cada iteración del ciclo de optimización, cree una subsección como esta. Resuma en máximo un párrafo en qué consiste la optimización. Su objetivo es que quien lea este documento entienda claramente qué se intentó mejorar. Provea trocitos de código fuente o pseudocódigo que ayude a entender la optimización potencial. Indique si el intento logró incrementar el desempeño. En caso de no lograrlo, conjeture la causa. Eso ayudaría a ahorrar tiempo a otras personas que tengan la misma inquietud.#
 
-En esta iteración se busca eliminar un cálculo redundante que se realiza en cada estado. Dentro del doble bucle que actualiza la temperatura de cada celda, se recalculaba una constante que sus tres componentes (alpha, delta_t, h) no se modifican durante la simulación.
+En esta iteración se busca eliminar un cálculo redundante que se realiza en cada estado. Dentro del doble bucle que actualiza la temperatura de cada celda, se recalculaba una constante que sus tres componentes (alpha, delta_t, h) no se modifican durante la simulación. La idea es calcular este valor una única vez al inicio de cada paso y reutilizarlo puede reducir el número total de operaciones de punto flotante innecesarias. El cambio consiste en mover este cálculo fuera del bucle de iteración sobre la matriz.
 
-La idea es calcular este valor una única vez al inicio de cada paso y reutilizarlo puede reducir el número total de operaciones de punto flotante innecesarias. El cambio consiste en mover este cálculo fuera del bucle de iteración sobre la matriz.
+* *Código original:*
 
+    bool simulation_step(Matrix* current, Matrix* next, double time_step, double thermal_diffusivity, double cell_dimensions, double equilibrium_sensitivity) { .. }
+
+* *Nueva version:*
+
+    bool simulation_step(Matrix* current, Matrix* next, double dt_alpha_over_h2, double equilibrium_sensitivity);
 
 
 [[concurrent_optimizations]]
