@@ -1,0 +1,56 @@
+# Resultados de perf para Serial1
+A continuación se muestran los resultados de perf para la versión original del código.
+Código ejecutado desde la copia.
+
+1. Primera ejecución:
+
+    Performance counter stats for './bin/optimized-serial job020.txt jobs':
+
+          3,093,313.48 msec task-clock:u              #    0.891 CPUs utilized
+                     0      context-switches:u        #    0.000 /sec
+                     0      cpu-migrations:u          #    0.000 /sec
+             1,280,005      page-faults:u             #  413.797 /sec
+    11,621,949,973,753      cycles:u                  #    3.757 GHz
+    25,974,186,097,150      instructions:u            #    2.23  insn per cycle
+     1,368,241,256,363      branches:u                #  442.322 M/sec
+           765,871,696      branch-misses:u           #    0.06% of all branches
+           
+        3472.724063823 seconds time elapsed
+
+        3083.431970000 seconds user
+           4.352441000 seconds sys
+
+2. Segunda ejecución:
+      Performance counter stats for './bin/optimized-serial job020.txt jobs':
+
+            2,951,424.50 msec task-clock:u              #    0.873 CPUs utilized
+                       0      context-switches:u        #    0.000 /sec
+                       0      cpu-migrations:u          #    0.000 /sec
+               1,279,118      page-faults:u             #  433.390 /sec
+      11,096,288,774,910      cycles:u                  #    3.760 GHz
+      25,974,185,955,953      instructions:u            #    2.34  insn per cycle
+       1,368,241,115,060      branches:u                #  463.587 M/sec
+             765,931,622      branch-misses:u           #    0.06% of all branches
+
+          3381.609669566 seconds time elapsed
+
+          2942.028205000 seconds user
+             3.684510000 seconds sys
+
+3. Tercera ejecución:
+      Performance counter stats for './bin/optimized-serial job020.txt jobs':
+      
+            2,961,386.51 msec task-clock:u              #    0.860 CPUs utilized
+                       0      context-switches:u        #    0.000 /sec
+                       0      cpu-migrations:u          #    0.000 /sec
+               1,278,983      page-faults:u             #  431.887 /sec
+      11,115,939,915,127      cycles:u                  #    3.754 GHz
+      25,974,185,967,326      instructions:u            #    2.34  insn per cycle
+       1,368,241,126,433      branches:u                #  462.027 M/sec
+             765,858,226      branch-misses:u           #    0.06% of all branches
+      
+          3443.405920762 seconds time elapsed
+      
+          2951.124711000 seconds user
+             3.694210000 seconds sys
+

@@ -8,14 +8,13 @@
 :xrefstyle: short
 
 
-
 [[serial_optimizations]]
 == Optimizaciones seriales
 
 [%autowidth.stretch,options="header"]
 |===
 |Iter. |Etiqueta |Duración (s) |_Speedup_ |Descripción corta
-|0 |Serial0 |3187.00 _(~53.11 min)_|1.00 |Versión serial inicial (Tarea01)
+|0 |Serial0 |3443.40 _(~57.39 min)_|1.00 |Versión serial inicial (Tarea01)
 |1 |---- |3236.44 _(~53.94 min)_ | 0.98| Sacar el factor del `simulation_step`
 |2 |---- |3292.09 _(~54.87 min)_ | 0.96| Guardar referencias a memoria
 |3 |---- |3353.52 _(~55.82 min)_ | 0.95| Aplanar matrices en arreglos
@@ -39,6 +38,16 @@ Entre los aspectos que se pueden mejor se encuentra:
 * El factor del cálculo (la parte que no se relaciona con las celdas de la matriz) se calcula en cada iteración.
 * Los accesos a memoria son indirectos (matrix->data[i][j])
 * El uso de double** como representación de matriz dispersa la memoria.
+
+Para determinar el tiempo serial original _(baseline)_ se ejecuto la copia del la version serial original 3 veces y se tomo el menor valor, dichas mediciones se hicieron en el clúster Poás en uno de sus nodos esclavos: 
+
+*Resultados de las 3 ejecuciones:*
+
+* 3472.724063823 seconds time elapsed _(~57.37 min)_
+* *3381.609669566 seconds time elapsed _(~56.36 min)_*
+* 3443.405920762 seconds time elapsed _(~57.39 min)_
+
+Se tomará como baseline 3443.40 segundos. Los analisis perf correpondientes se encuentran especificados en un directorio aparte.
 
 [[serial_iter01]]
 === Iteración 1
