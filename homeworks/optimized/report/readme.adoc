@@ -19,6 +19,7 @@
 |1 |---- |3236.44 _(~53.94 min)_ | 0.98| Sacar el factor del `simulation_step`
 |2 |---- |3292.09 _(~54.87 min)_ | 0.96| Guardar referencias a memoria
 |3 |---- |3353.52 _(~55.82 min)_ | 0.95| Aplanar matrices en arreglos
+|4 |---- |3717.22 _(~61.95 min)_ | 0.85| Simplificar cálculos manualmente
 
 |===
 
@@ -43,7 +44,7 @@ Entre los aspectos que se pueden mejor se encuentra:
 === Iteración 1
 
 En esta iteración se busca eliminar un cálculo redundante que se realiza en cada estado. Dentro del doble bucle que actualiza la temperatura de cada celda, se recalculaba una constante que sus tres componentes (alpha, delta_t, h) no se modifican durante la simulación. La idea es calcular este valor una única vez al inicio de cada paso y reutilizarlo puede reducir el número total de operaciones de punto flotante innecesarias. El cambio consiste en mover este cálculo fuera del bucle de iteración sobre la matriz.
-
+Algunos cambios en el código:
 * *Código original:*
 
     bool simulation_step(Matrix* current, Matrix* next, double time_step, double thermal_diffusivity, double cell_dimensions, double equilibrium_sensitivity) { .. }
@@ -64,6 +65,8 @@ Los resultados obtenidos mediante perf y callgrind mostraron que no hubo mejoras
 === Iteración 2
 
 En esta iteración se busca hacer mejor uso de la memoria por lo que se propuso una optimización enfocada en reducir el número de accesos indirectos. La idea es que en lugar de acceder repetidamente a elementos de la matriz se accedan solo una vez y se almacenan previamente en variables temporales los punteros a las filas relevantes (row_prev, row_current, row_next, etc.) y luego se accede mediante row_current[j]. En teoría, estos cambios reduce el número total de accesos a memoria por iteración, ya que se evitan accesos repetidos y se aprovecha mejor la localidad espacial.
+
+Algunos cambios en el código:
 
 * *Código original:*
 
@@ -98,6 +101,8 @@ A pesar de que la segunda optimización buscaba reducir accesos repetitivos a me
 === Iteración 3
 
 Esta iteración tiene como objetivo "aplastar" las matrices de 2 dimensiones (matrix->data[i][j]) a una dimensión (data[i * cols + j]). La idea es cambiar la asignación dinámica de punteros dobles (double**) a uno simple (double*) para reducir la sobrecarga de memoria y la localidad espacial ya que los datos se almacenan de forma contigua. En teoría, esto debería mejorar el rendimiento pues, se eliminan accesos indirectos y se obtiene un acceso más eficiente a los datos.
+
+Algunos cambios en el código:
 
 * *Código original:*
 
@@ -136,6 +141,29 @@ La tercera optimización no resultó en una mejora de rendimiento como se espera
 [[serial_iter04]]
 === Iteración 4
 En esta versión se quiere enfocar solamente en cambiar la región critica, según el análisis de callgrind el 99% de de las instrucciones ejecutadas se encuentran en ´simulation_step´, por lo que los efuerzos de optimización se debe de centrar en esta parte. El objetivo de esta iteración es reducir a carga computacional y simplificar cálculos. La idea es eliminar el uso de la función fabs() para hacerlo por comparación directa y reordenar el cálculo de la difusión termica usando resultados intermedios.
+
+Algunos cambios en el código:
+
+* *Código original:*
+
+    if (fabs(new_temp - current->data[i][j]) > equilibrium_sensitivity) {
+        equilibrium_reached = false;
+    }
+
+* *Nueva version:*
+
+    if (delta > equilibrium_sensitivity || -delta > equilibrium_sensitivity) {
+        equilibrium_reached = false;
+    }
+
+*Resultados de las 3 ejecuciones:*
+
+* *3717.227701071 seconds time elapsed _(~61.95 min)_*
+* 3771.962779830 seconds time elapsed _(~62.86 min)_
+* 3875.650396430 seconds time elapsed _(~64.59 min)_
+
+A pesar de los esfuerzos por optimizar la función simulation_step, la cuarta optimización resultó en un incremento del tiempo de ejecución en lugar de una mejora. Sin embargo, los resultados muestran que el tiempo de ejecución aumentó consistentemente respecto a versiones anteriores. Este comportamiento puede deberse a que los cambios introducidos no mejoraron de forma significativa el acceso a memoria ni redujeron la carga computacional total.  El alto número de instrucciones ejecutadas y la tasa constante de ciclos por instrucción (IPC) indican que la eficiencia global del algoritmo no mejoró, confirmando que esta modificación no logró el objetivo esperado. Por lo que se concluye que la cuarta optimización no fue efectiva e incluso tuvo un impacto negativo en tiempo total de ejecución y se regresara a la versión anterior.
+
 
 [[concurrent_optimizations]]
 == Optimizaciones concurrentes
