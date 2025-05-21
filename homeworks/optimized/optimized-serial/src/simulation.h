@@ -43,7 +43,8 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols);
  * @param equilibrium_sensitivity Sensibilidad del equilibrio térmico (ε).
  * @return true si se alcanzó el equilibrio, false en caso contrario
  */
-bool simulation_step(Matrix* current, Matrix* next, double dt_alpha_over_h2,
+bool simulation_step(Matrix* current, Matrix* next, double time_step,
+    double thermal_diffusivity, double cell_dimensions,
     double equilibrium_sensitivity);
 
 /**

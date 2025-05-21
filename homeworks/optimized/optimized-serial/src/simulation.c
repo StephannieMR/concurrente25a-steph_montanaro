@@ -66,10 +66,13 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
 }
 
 // Funcion para inicia una matriz extra para guardar k+1
-bool simulation_step(Matrix* current, Matrix* next, double dt_alpha_over_h2,
+bool simulation_step(Matrix* current, Matrix* next, double time_step,
+    double thermal_diffusivity, double cell_dimensions,
     double equilibrium_sensitivity) {
     bool equilibrium_reached = true;
     // Actualizar temperaturas de las celdas internas
+    double dt_alpha_over_h2 = time_step * thermal_diffusivity / (cell_dimensions
+        * cell_dimensions);
     // Se ignoran los bordes porque de ahi es donde se esta inyectando calor
     for (unsigned long i = 1; i < current->rows - 1; i++) {
         for (unsigned long j = 1; j < current->cols - 1; j++) {
@@ -208,10 +211,6 @@ SimulationResult run_simulation(SimulationConfig* config,
     // Bucle principal de simulación
     // temp es una matriz temporal para no ensuciar la k+1
     Matrix* temp;
-    // Parte de la ecuacion que no depende de las celdas
-    double dt_alpha_over_h2 = config->time_step_duration *
-                          config->thermal_diffusivity /
-                          (config->cell_dimensions * config->cell_dimensions);
     // While en lugar de un for para no limitar la cantidad de simulaciones
     result.states_k = 0;  // Inicializar en 0
     while (true) {  // Bucle infinito que solo se rompe al alcanzar equilibrio
@@ -222,7 +221,9 @@ SimulationResult run_simulation(SimulationConfig* config,
         // Se pasa de k a k+1
         bool equilibrium = simulation_step(
             current_state, next_state,
-            dt_alpha_over_h2,
+            config->time_step_duration,
+            config->thermal_diffusivity,
+            config->cell_dimensions,
             config->equilibrium_sensitivity);
         /**
          * @note Se intercambian las matrices current_state y next_state en cada
