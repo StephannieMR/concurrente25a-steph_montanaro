@@ -74,20 +74,17 @@ bool simulation_step(Matrix* current, Matrix* next, double dt_alpha_over_h2,
     for (unsigned long i = 1; i < current->rows - 1; i++) {
         for (unsigned long j = 1; j < current->cols - 1; j++) {
             // Aplicar la formula de transferencia de calor
-            double center = current->data[i][j];
-            double neighbors_sum = current->data[i-1][j] +  // Celda de arriba
+            double new_temp = current->data[i][j] + dt_alpha_over_h2 * (
+                current->data[i-1][j] +  // Celda de arriba
                 current->data[i][j+1] +  // Celda de la derecha
                 current->data[i+1][j] +  // Celda de abajo
-                current->data[i][j-1];  // Celda de izquierda
-            // APlicar fomula completa
-            double new_temp = center + dt_alpha_over_h2 *
-            (neighbors_sum - 4.0 * center);
+                current->data[i][j-1] -  // Celda de izquierda
+                4 * current->data[i][j]);  // Celda actual por sus 4 vecinas
             // Verificar si se llego al equilibrio
             // Si la diferencia entre Ti,jk+1 y Ti,jk es mayor a e
-            double delta = new_temp - center;
-            if (delta > equilibrium_sensitivity || -delta >
+            if (fabs(new_temp - current->data[i][j]) >
                 equilibrium_sensitivity) {
-                equilibrium_reached = false;
+                    equilibrium_reached = false;
             }
             // Actualizar la temperatura en la matriz siguiente
             next->data[i][j] = new_temp;
