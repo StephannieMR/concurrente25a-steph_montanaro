@@ -17,7 +17,7 @@
 typedef struct {
     unsigned long rows;  /**< Cantidad de filas en la matriz. */
     unsigned long cols;  /**< Cantidad de columnas en la matriz. */
-    double* data;       /**< Puntero a los datos de la matriz. */
+    double** data;       /**< Puntero a los datos de la matriz. */
 } Matrix;
 
 /**
