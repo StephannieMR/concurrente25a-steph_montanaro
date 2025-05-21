@@ -32,27 +32,10 @@ Matrix* create_matrix(unsigned long rows, unsigned long cols) {
     // Guardar la cantidad de columnas que dice el parametro
     matrix->cols = cols;
     // Guardar memoria para las filas
-    matrix->data = (double**)malloc(rows * sizeof(double*));
+    matrix->data = (double*)calloc(rows * cols, sizeof(double));
     if (matrix->data == NULL) {
         free(matrix);
         return NULL;
-    }
-    // Guardar memoria para cada columna
-    for (unsigned long i = 0; i < rows; i++) {
-        matrix->data[i] = (double*)malloc(cols * sizeof(double));
-        if (matrix->data[i] == NULL) {
-            /**
-             * @warning Si falla la reserva de alguna fila, 
-             * se libera todo lo que se haya reservado previamente.
-             */
-            // Liberar memoria ya asignada
-            for (unsigned long j = 0; j < i; j++) {
-                free(matrix->data[j]);
-            }
-            free(matrix->data);
-            free(matrix);
-            return NULL;
-        }
     }
     return matrix;
 }
@@ -62,15 +45,7 @@ void free_matrix(Matrix* matrix) {
     if (matrix == NULL) {
         return;
     }
-    // Si no esta vacio, se recorre y libera
-    if (matrix->data != NULL) {
-        for (unsigned long i = 0; i < matrix->rows; i++) {
-            if (matrix->data[i] != NULL) {
-                free(matrix->data[i]);
-            }
-        }
-        free(matrix->data);
-    }
+    free(matrix->data);
     free(matrix);
 }
 
@@ -95,7 +70,7 @@ void print_matrix(const Matrix* matrix) {
     printf("Contenido de la matriz (%lu x %lu):\n", matrix->rows, matrix->cols);
     for (unsigned long i = 0; i < matrix->rows; i++) {
         for (unsigned long j = 0; j < matrix->cols; j++) {
-            printf("%8.2f ", matrix->data[i][j]);
+            printf("%8.2f ", matrix->data[i * matrix->cols + j]);
         }
         printf("\n");
     }

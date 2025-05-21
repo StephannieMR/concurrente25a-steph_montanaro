@@ -101,49 +101,26 @@ int read_matrix_file(const char* directory, const char* filename,
 
     /** @note Se reserva memoria fila por fila. */
     // Crear la matriz con las dimensiones leidas
-    // Guardar memoria para cada fila
-    matrix->data = (double**)malloc(matrix->rows * sizeof(double*));
+    // Guardar memoria lineal para toda la matriz (rows * cols)
+    matrix->data = (double*)malloc(matrix->rows * matrix->cols *
+        sizeof(double));
     if (matrix->data == NULL) {
-        printf("Error: No se pudo asignar memoria para las filas\n");
+        printf("Error: No se pudo asignar memoria para la matriz\n");
         fclose(file);
         return 0;
     }
-    // Guardar memoria para cada columna
-    for (unsigned long i = 0; i < matrix->rows; i++) {
-        matrix->data[i] = (double*)malloc(matrix->cols * sizeof(double));
-        // Si no se logro reservar memoria para una columna
-        if (matrix->data[i] == NULL) {
-            printf("Error: No se pudo asignar memoria para la fila %lu\n", i);
-            // Liberar memoria ya asignada
-            for (unsigned long j = 0; j < i; j++) {
-                free(matrix->data[j]);
-            }
+
+    // Leer los datos de temperatura
+    size_t total_elements = matrix->rows * matrix->cols;
+    if (fread(matrix->data, sizeof(double), total_elements, file) !=
+        total_elements) {
+            printf("Error: No se pudieron leer todos los datos de la matriz\n");
             free(matrix->data);
-            // Como no se pudo se marca que la martriz esta vacia
             matrix->data = NULL;
             fclose(file);
             return 0;
-        }
     }
-     // Leer los datos de temperatura
-     for (unsigned long i = 0; i < matrix->rows; i++) {
-        // Si no se pudo leer algun dato
-         if (fread(matrix->data[i], sizeof(double), matrix->cols, file)
-         != matrix->cols) {
-            printf(
-                "Error: No se pudieron leer las temperatura para la fila %lu\n"
-                , i);
-             // Liberar memoria ya asignada
-             for (unsigned long j = 0; j < matrix->rows; j++) {
-                 free(matrix->data[j]);
-             }
-             free(matrix->data);
-             // Como no se pudo se marca que la martriz esta vacia
-             matrix->data = NULL;
-             fclose(file);
-             return 0;
-         }
-     }
+
     // Cerrar el archivo
     fclose(file);
     printf("Matriz leida correctamente. Dimensiones: %lu x %lu\n\n",

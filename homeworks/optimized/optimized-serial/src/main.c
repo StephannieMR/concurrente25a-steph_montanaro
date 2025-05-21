@@ -119,9 +119,6 @@ int main(int argc, char *argv[]) {
             // print_matrix(&plate);
             printf("\n");
             // Liberar la memoria de la matriz
-            for (unsigned long j = 0; j < plate.rows; j++) {
-                free(plate.data[j]);
-            }
             free(plate.data);  // También necesitas liberar plate.data
         }  // Final if
 

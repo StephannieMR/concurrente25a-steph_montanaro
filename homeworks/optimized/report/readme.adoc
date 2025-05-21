@@ -76,11 +76,11 @@ En esta iteración se busca hacer mejor uso de la memoria por lo que se propuso 
 * *Nueva version:*
 
     // Acceder una sola vez a estos valores para mejorar rendimiento
-    double center = row_current[j];  // Actual
-    double top = row_prev[j];  // Celda de arriba
+    double center = row_current[j];   // Actual
+    double top = row_prev[j];         // Celda de arriba
     double right = row_current[j+1];  // Celda de la derecha
-    double bottom = row_next[j];  // Celda de abajo
-    double left = row_current[j-1];  // Celda de la izquierda
+    double bottom = row_next[j];      // Celda de abajo
+    double left = row_current[j-1];   // Celda de la izquierda
     // Aplicar la formula de transferencia de calor
     double new_temp = center + dt_alpha_over_h2 * (top + right + bottom + left - 4 * center);
 
@@ -92,6 +92,11 @@ En esta iteración se busca hacer mejor uso de la memoria por lo que se propuso 
 * 3646.544505395 seconds time elapsed _(~60.776min)_
 
 A pesar de que la segunda optimización buscaba reducir accesos repetitivos a memoria mediante variables intermedias, los resultados demostraron que el rendimiento no mejoró. Por el contrario, se observaron incrementos significativos en el tiempo de ejecución. Esto sugiere que el compilador ya aplicaba estrategias efectivas de optimización para estos accesos, y la intervención manual pudo haber alterado este acceso y complicado el manejo de punteros por las instrucciones adicionales. Por lo que se concluye que la segunda optimización no fue efectiva e incluso tuvo un impacto negativo en tiempo total de ejecución y se regresara a la versión anterior.
+
+[[serial_iter03]]
+=== Iteración 3
+
+Este iteración tiene como objetivo "aplastar" las matrices de 2 dimensiones (matrix->data[i][j]) a una dimensión (data[i * cols + j]). La idea es cambiar la asignación dinámica de punteros dobles (double**) a uno simple (double*) para reducir la sobrecarga de memoria y la localidad espacial ya que los datos se almacenan de forma contigua. En teoría, esto debería mejro el rendimiento pues, se eliminan accesos indirectos y se obtiene un acceso más eficiente a los datos.
 
 [[concurrent_optimizations]]
 == Optimizaciones concurrentes

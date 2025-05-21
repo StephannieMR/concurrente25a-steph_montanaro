@@ -37,30 +37,11 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
      * se libera y se devuelve NULL.
      */
     // Asignar memoria para las filas
-    matrixk1->data = (double**)malloc(rows * sizeof(double*));
+    matrixk1->data = (double*)calloc(rows * cols, sizeof(double));
     // Si no se pudo guardar memoria
     if (!matrixk1->data) {
         free(matrixk1);
         return NULL;
-    }
-
-    // Guardar memoria para las columnas de cada fila
-    for (unsigned long i = 0; i < rows; i++) {
-        matrixk1->data[i] = (double*)malloc(cols * sizeof(double));
-        // Si no se pudo guardar memoria
-        if (!matrixk1->data[i]) {
-            // Liberar memoria ya guardada
-            for (unsigned long j = 0; j < i; j++) {
-                free(matrixk1->data[j]);
-            }
-            free(matrixk1->data);
-            free(matrixk1);
-            return NULL;
-        }
-        // Inicializar a cero (podria usar un calloc desde el inicio :/)
-        for (unsigned long j = 0; j < cols; j++) {
-            matrixk1->data[i][j] = 0.0;
-        }
     }
     return matrixk1;
 }
@@ -71,23 +52,24 @@ bool simulation_step(Matrix* current, Matrix* next, double dt_alpha_over_h2,
     bool equilibrium_reached = true;
     // Actualizar temperaturas de las celdas internas
     // Se ignoran los bordes porque de ahi es donde se esta inyectando calor
+    unsigned long cols = current->cols;
     for (unsigned long i = 1; i < current->rows - 1; i++) {
-        for (unsigned long j = 1; j < current->cols - 1; j++) {
+        for (unsigned long j = 1; j < cols - 1; j++) {
             // Aplicar la formula de transferencia de calor
-            double new_temp = current->data[i][j] + dt_alpha_over_h2 * (
-                current->data[i-1][j] +  // Celda de arriba
-                current->data[i][j+1] +  // Celda de la derecha
-                current->data[i+1][j] +  // Celda de abajo
-                current->data[i][j-1] -  // Celda de la izquierda
-                4 * current->data[i][j]);  // Celda actual por sus 4 vecinas
+            unsigned long idx = i * cols + j;
+            double new_temp = current->data[idx] + dt_alpha_over_h2 * (
+                current->data[(i - 1) * cols + j] +  // Celda de arriba
+                current->data[i * cols + (j + 1)] +  // Celda de la derecha
+                current->data[(i + 1) * cols + j] +  // Celda de abajo
+                current->data[i * cols + (j - 1)] -  // Celda de la izquierda
+                4 * current->data[idx]);  // Celda actual por sus 4 vecinas
             // Verificar si se llego al equilibrio
             // Si la diferencia entre Ti,jk+1 y Ti,jk es mayor a e
-            if (fabs(new_temp - current->data[i][j]) >
-                equilibrium_sensitivity) {
+            if (fabs(new_temp - current->data[idx]) > equilibrium_sensitivity) {
                 equilibrium_reached = false;
             }
             // Actualizar la temperatura en la matriz siguiente
-            next->data[i][j] = new_temp;
+            next->data[idx] = new_temp;
         }
     }
     return equilibrium_reached;
@@ -126,13 +108,12 @@ bool save_result_matrix(const char* directory,
         return false;
     }
     // Escribir los datos de la matriz
-    for (unsigned long i = 0; i < plate->rows; i++) {
-        if (fwrite(plate->data[i], sizeof(double), plate->cols, file) !=
-            plate->cols) {
-            fprintf(stderr, "Error al escribir la fila %lu de la matriz\n", i);
+    size_t total_elements = plate->rows * plate->cols;
+    if (fwrite(plate->data, sizeof(double), total_elements, file) !=
+        total_elements) {
+            fprintf(stderr, "Error al escribir los datos de la matriz\n");
             fclose(file);
             return false;
-        }
     }
     fclose(file);
     printf("Archivo de equilibrio guardado como: %s\n", filename);
@@ -145,11 +126,7 @@ void copy_matrix(Matrix* dest, Matrix* src) {
      * @note Esta función asume que las matrices de destino y origen tienen las
      * mismas dimensiones.
      */
-    for (unsigned long i = 0; i < src->rows; i++) {
-        for (unsigned long j = 0; j < src->cols; j++) {
-            dest->data[i][j] = src->data[i][j];
-        }
-    }
+    memcpy(dest->data, src->data, sizeof(double) * src->rows * src->cols);
 }
 
 // Funcion principal de simulacion
@@ -186,24 +163,16 @@ SimulationResult run_simulation(SimulationConfig* config,
         if (current_state) free_matrix(current_state);
         if (next_state) free_matrix(next_state);
         // Liberar la matriz inicial
-        for (unsigned long i = 0; i < initial_plate.rows; i++) {
-            free(initial_plate.data[i]);
-        }
         free(initial_plate.data);
         return result;
     }
     // Copiar la matriz inicial al estado actual
-    for (unsigned long i = 0; i < initial_plate.rows; i++) {
-        for (unsigned long j = 0; j < initial_plate.cols; j++) {
-            current_state->data[i][j] = initial_plate.data[i][j];
-            next_state->data[i][j] = initial_plate.data[i][j];
-        }
-    }
+    memcpy(current_state->data, initial_plate.data,
+           sizeof(double) * initial_plate.rows * initial_plate.cols);
+    memcpy(next_state->data, initial_plate.data,
+           sizeof(double) * initial_plate.rows * initial_plate.cols);
     // Liberar la matriz inicial ya que tenemos copias
     // Entre menos matrices tenga en memoria mejor
-    for (unsigned long i = 0; i < initial_plate.rows; i++) {
-        free(initial_plate.data[i]);
-    }
     free(initial_plate.data);
     // Bucle principal de simulación
     // temp es una matriz temporal para no ensuciar la k+1
