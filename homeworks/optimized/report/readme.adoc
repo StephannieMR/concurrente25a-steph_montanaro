@@ -15,10 +15,10 @@
 |===
 |Iter. |Etiqueta |Duración (s) |_Speedup_ |Descripción corta
 |0 |Serial0 |3443.40 _(~57.39 min)_|1.00 |Versión serial inicial (Tarea01)
-|1 |---- |3236.44 _(~53.94 min)_ | 0.98| Sacar el factor del `simulation_step`
-|2 |---- |3292.09 _(~54.87 min)_ | 0.96| Guardar referencias a memoria
-|3 |---- |3353.52 _(~55.82 min)_ | 0.95| Aplanar matrices en arreglos
-|4 |---- |3717.22 _(~61.95 min)_ | 0.85| Simplificar cálculos manualmente
+|1 | | | | 
+|2 | | | | 
+|3 | | | | 
+|4 | | | | 
 
 |===
 
@@ -39,13 +39,13 @@ Entre los aspectos que se pueden mejor se encuentra:
 * Los accesos a memoria son indirectos (matrix->data[i][j])
 * El uso de double** como representación de matriz dispersa la memoria.
 
-Para determinar el tiempo serial original _(baseline)_ se ejecuto la copia del la version serial original 3 veces y se tomo el menor valor, dichas mediciones se hicieron en el clúster Poás en uno de sus nodos esclavos: 
+Para determinar el tiempo serial original _(baseline)_ se ejecuto la copia del la version serial original 3 veces y se tomo el menor valor, dichas mediciones se hicieron en el clúster Poás en uno de sus nodos esclavos, sin activar la opción de -overcommit: 
 
 *Resultados de las 3 ejecuciones:*
 
-* 3472.724063823 seconds time elapsed _(~57.37 min)_
-* *3381.609669566 seconds time elapsed _(~56.36 min)_*
-* 3443.405920762 seconds time elapsed _(~57.39 min)_
+* 3222.076899344 seconds time elapsed _(~53.70 min)_
+* 3361.390492872 seconds time elapsed _(~56.02 min)_
+* *3197.733225296 seconds time elapsed _(~53.29 min)_*
 
 Se tomará como baseline 3443.40 segundos. Los analisis perf correpondientes se encuentran especificados en un directorio aparte.
 
@@ -64,11 +64,6 @@ Algunos cambios en el código:
 
 *Resultados de las 3 ejecuciones:*
 
-* 3239.092719235 seconds time elapsed _(~53.98 min)_
-* *3236.447609481 seconds time elapsed _(~53.94 min)_*
-* 3236.447609481 seconds time elapsed _(~56.276min)_
-
-Los resultados obtenidos mediante perf y callgrind mostraron que no hubo mejoras significativas en el tiempo de ejecución para casos de prueba grandes. De hecho, las mediciones evidencian tiempos casi idénticos o levemente superiores respecto a la versión original. Este comportamiento sugiere que el factor reubicado tiene un impacto computacional muy bajo en relación con el total de operaciones realizadas por iteración. Por lo que se concluye que sacar una constante del ciclo no tuvo impacto medible en este programa con un caso grande.
 
 [[serial_iter02]]
 === Iteración 2
