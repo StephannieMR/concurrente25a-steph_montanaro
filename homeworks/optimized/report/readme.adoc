@@ -30,7 +30,7 @@ Otro punto positivo es separación modular del código: lectura, simulación y e
 
 Basado en el análisis perf y callgring la función simulation_step en el módulo de simulation.c domina el tiempo de ejecución (>99% de las instrucciones), lo que la convierte en el objetivo principal para optimización.
 
-image::../report/Callgrind_serial1.png[alt="Callgrind versión Serial1"]
+image::../report/img/Callgrind_serial1.png[alt="Callgrind versión Serial1"]
 
 Entre los aspectos que se pueden mejor se encuentra:
 
@@ -46,7 +46,7 @@ Para determinar el tiempo serial original _(baseline)_ se ejecuto la copia del l
 * *3381.609669566 seconds time elapsed _(~56.36 min)_*
 * 3443.405920762 seconds time elapsed _(~57.39 min)_
 
-Se tomará como baseline 3443.40 segundos. Los analisis perf correpondientes se encunetraran especificados en un directorio aparte.
+Se tomará como baseline 3443.40 segundos. Los analisis perf correpondientes se encunetraran especificados en link:../report/perf/serial0.txt[serial0.txt].
 
 NOTE: Al ejecutar este programa en el clúster se utilizó el -overcommit como estaba en el ejemplo del archivo del propio clúster, sin embargo, al ejecutar más pruebas se noto que, al menos en la versión serial, la verisión sin -overcommit suele durar menos, pero por causa del tiempo se mantendra esta versión.
 
@@ -188,8 +188,8 @@ Los análisis perf de las 3 ejecuciones referentes a esta optimización se encun
 [%autowidth.stretch,options="header"]
 |===
 |Iter. |Etiqueta |Duración (s) |_Speedup_ |Eficiencia |Descripción corta
-|- |SerialI | |1.00 |1.00 |Versión serial final
-|1 |Conc0 | | | |Versión concurrente inicial (Tarea02)
+|- |Serial1 | 3236.44 _(~53.94 min)_ |1.00 |1.00 |Versión serial final
+|1 |Conc0 | 1716.23 _(~28.60 min)_| | |Versión concurrente inicial (Tarea02)
 |2 | | | | |
 |3 | | | | |Versión concurrente final
 |===
@@ -198,7 +198,27 @@ Los análisis perf de las 3 ejecuciones referentes a esta optimización se encun
 [[conc_iter00]]
 === Versión concurrente inicial (Tarea02)
 
-#Describa aquí qué aspectos tenía la versión concurrente (Tarea02) no eficientes que podrían o fueron opitimizados luego. También aspectos que usted considera eficientes, los cuales explicarían por qué no amerita una optimización.#
+La versión concurrente inicial es en sí misma una optimización ya que distribuye en trabajo en tre varios hilos haciendo que, en casos grandes, se tarde menos en terminar ejecución uqe la versión serial. Entre otros aspectos positivos se encuentran la distribución equitativa de carga de trabajo entre los hilos, los hilos trabajan en bloques de memoria continuos para aprobvechar la localidad espacial, la lógica modular.
+
+El análisis de callgrind demuestra que la mayor parte del trabajo se hace en funciones como thread_simulation_step (equivalente a simulation_step en la version serial) y dentro de esta función es donde se utiliza pthread_create. Tambien aparece una carga importante en copy_matrix, initialize_matrix y en funcones como malloc y free.
+
+image::../report/img/Callgrind_conc1.png[alt="Callgrind versión Conc0"]
+
+Entre los aspectos que se pueden mejor se encuentra:
+
+* La creación y destrucción de hilos en cada paso de la simulación.
+* Sincronización de barrera en cada iteración, porque pued ecrear un cuello de botella.
+* Cambiar el mapeo estatico por uno dinámico.
+
+Para determinar el tiempo serial original _(baseline)_ se ejecuto la copia del la version concurrente original 3 veces y se tomo el menor valor, dichas mediciones se hicieron en el clúster Poás en uno de sus nodos esclavos: 
+
+*Resultados de las 3 ejecuciones:*
+
+* *1716.239169864 seconds time elapsed _(~28.60 min)_*
+* 1801.135073516 seconds time elapsed _(~30.02 min)_
+* 1792.373324986 seconds time elapsed _(~29.87 min)_
+
+Se tomará como baseline 1716.23 segundos. Los analisis perf correpondientes se encunetraran especificados en link:../report/perf/conc1.txt[conc1.txt].
 
 [[conc_iter01]]
 === Iteración 1

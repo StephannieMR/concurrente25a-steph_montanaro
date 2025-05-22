@@ -1,0 +1,57 @@
+# Resultados de perf para Serial0
+A continuación se muestran los resultados de perf para la versión original del código.
+Código ejecutado desde la copia con -overcommit con la actualización de optimización serial.
+
+1. Primera ejecución:
+
+    Performance counter stats for './bin/optimized-pthread job020.txt jobs/job020':
+
+          4,638,915.19 msec task-clock:u              #    2.703 CPUs utilized
+                     0      context-switches:u        #    0.000 /sec
+                     0      cpu-migrations:u          #    0.000 /sec
+             1,280,009      page-faults:u             #  275.929 /sec
+    16,218,572,074,860      cycles:u                  #    3.496 GHz
+    26,018,246,098,477      instructions:u            #    1.60  insn per cycle
+     2,735,264,741,109      branches:u                #  589.635 M/sec
+         1,505,319,441      branch-misses:u           #    0.06% of all branches
+
+        1716.239169864 seconds time elapsed
+
+        4529.258926000 seconds user
+         118.032568000 seconds sys
+
+2. Segunda ejecución:
+
+    Performance counter stats for './bin/optimized-pthread job020.txt jobs/job020':
+
+          4,787,026.96 msec task-clock:u              #    2.658 CPUs utilized
+                     0      context-switches:u        #    0.000 /sec
+                     0      cpu-migrations:u          #    0.000 /sec
+             1,280,008      page-faults:u             #  267.391 /sec
+    16,676,196,705,260      cycles:u                  #    3.484 GHz
+    26,018,246,211,968      instructions:u            #    1.56  insn per cycle
+     2,735,264,968,334      branches:u                #  571.391 M/sec
+         1,504,872,038      branch-misses:u           #    0.06% of all branches
+
+        1801.135073516 seconds time elapsed
+
+        4663.077070000 seconds user
+         136.568964000 seconds sys
+
+3. Tercera ejecución:
+
+    Performance counter stats for './bin/optimized-pthread job020.txt jobs/job020':
+    
+          4,654,627.92 msec task-clock:u              #    2.597 CPUs utilized
+                     0      context-switches:u        #    0.000 /sec
+                     0      cpu-migrations:u          #    0.000 /sec
+             1,280,008      page-faults:u             #  274.997 /sec
+    16,272,221,243,740      cycles:u                  #    3.496 GHz
+    26,018,246,365,952      instructions:u            #    1.60  insn per cycle
+     2,735,264,936,520      branches:u                #  587.644 M/sec
+         1,512,656,253      branch-misses:u           #    0.06% of all branches
+    
+        1792.373324986 seconds time elapsed
+    
+        4543.113990000 seconds user
+         120.135053000 seconds sys
