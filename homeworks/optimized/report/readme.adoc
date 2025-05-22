@@ -14,12 +14,11 @@
 [%autowidth.stretch,options="header"]
 |===
 |Iter. |Etiqueta |Duración (s) |_Speedup_ |Descripción corta
-|0 |Serial0 |3443.40 _(~57.39 min)_|1.00 |Versión serial inicial (Tarea01)
-|1 | | | | 
-|2 | | | | 
-|3 | | | | 
-|4 | | | | 
-
+|0 |Serial0 |3381.60 _(~56.36 min)_|1.00 |Versión serial inicial (Tarea01)
+|1 |Serial1 |3236.44 _(~53.94 min)_ | 1.044| Sacar el factor del `simulation_step`
+|2 |---- |3292.09 _(~54.87 min)_ | 0.98| Guardar referencias a memoria
+|3 |---- |3353.52 _(~55.82 min)_ | 0.96| Aplanar matrices en arreglos
+|4 |---- |3717.22 _(~61.95 min)_ | 0.87| Simplificar cálculos manualmente
 |===
 
 
@@ -39,15 +38,17 @@ Entre los aspectos que se pueden mejor se encuentra:
 * Los accesos a memoria son indirectos (matrix->data[i][j])
 * El uso de double** como representación de matriz dispersa la memoria.
 
-Para determinar el tiempo serial original _(baseline)_ se ejecuto la copia del la version serial original 3 veces y se tomo el menor valor, dichas mediciones se hicieron en el clúster Poás en uno de sus nodos esclavos, sin activar la opción de -overcommit: 
+Para determinar el tiempo serial original _(baseline)_ se ejecuto la copia del la version serial original 3 veces y se tomo el menor valor, dichas mediciones se hicieron en el clúster Poás en uno de sus nodos esclavos: 
 
 *Resultados de las 3 ejecuciones:*
 
-* 3222.076899344 seconds time elapsed _(~53.70 min)_
-* 3361.390492872 seconds time elapsed _(~56.02 min)_
-* *3197.733225296 seconds time elapsed _(~53.29 min)_*
+* 3472.724063823 seconds time elapsed _(~57.37 min)_
+* *3381.609669566 seconds time elapsed _(~56.36 min)_*
+* 3443.405920762 seconds time elapsed _(~57.39 min)_
 
-Se tomará como baseline 3443.40 segundos. Los analisis perf correpondientes se encuentran especificados en un directorio aparte.
+Se tomará como baseline 3443.40 segundos. Los analisis perf correpondientes se encunetraran especificados en un directorio aparte.
+
+NOTE: Al ejecutar este programa en el clúster se utilizó el -overcommit como estaba en el ejemplo del archivo del propio clúster, sin embargo, al ejecutar más pruebas se noto que, al menos en la versión serial, la verisión sin -overcommit suele durar menos, pero por causa del tiempo se mantendra esta versión.
 
 [[serial_iter01]]
 === Iteración 1
@@ -64,6 +65,11 @@ Algunos cambios en el código:
 
 *Resultados de las 3 ejecuciones:*
 
+* 3239.092719235 seconds time elapsed _(~53.98 min)_
+* *3236.447609481 seconds time elapsed _(~53.94 min)_*
+* 3236.447609481 seconds time elapsed _(~56.276min)_
+
+Esta optimización tuvo una mejora en el tiempo reduciendo de 3381.60 s a 3236.44 s, lo que representa un o que representa un speedup de aproximadamente 1.04x.  La razón principal de la mejora es que al evitar recalcular una constante dentro de los bucles anidados se redujo el número total de operaciones ejecutadas, especialmente en una función como simulation_step que domina el tiempo de ejecución. Por lo que se concluye que la primera optimización fue efectiva para reducir el  tiempo total de ejecución y se usará de base para siguientes optimizaciones.
 
 [[serial_iter02]]
 === Iteración 2
@@ -167,6 +173,13 @@ Algunos cambios en el código:
 * 3875.650396430 seconds time elapsed _(~64.59 min)_
 
 A pesar de los esfuerzos por optimizar la función simulation_step, la cuarta optimización resultó en un incremento del tiempo de ejecución en lugar de una mejora. Sin embargo, los resultados muestran que el tiempo de ejecución aumentó consistentemente respecto a versiones anteriores. Este comportamiento puede deberse a que los cambios introducidos no mejoraron de forma significativa el acceso a memoria ni redujeron la carga computacional total.  El alto número de instrucciones ejecutadas y la tasa constante de ciclos por instrucción (IPC) indican que la eficiencia global del algoritmo no mejoró, confirmando que esta modificación no logró el objetivo esperado. Por lo que se concluye que la cuarta optimización no fue efectiva e incluso tuvo un impacto negativo en tiempo total de ejecución y se regresara a la versión anterior.
+
+[[serial_iterfinal]]
+=== Versión serial final
+
+La versión serial que se utilizará como baseline para la implementación concurrente es la Iteración 1, con una duración promedio de 3292.09 segundos. Esta decisión se fundamenta en que, aunque se probaron optimizaciones adicionales (Iteraciones 2, 3 y 4) que trabajaban sobre esta base, ninguna logró mejorar el tiempo de ejecución; por el contrario, algunas incrementaron la duración total. Por lo tanto, la Iteración 1 representa la versión serial optimizada más eficiente obtenida en este trabajo y constituye la referencia adecuada para evaluar el beneficio de las versiones concurrentes.
+
+Los análisis perf de las 3 ejecuciones referentes a esta optimización se encunetran en el archivo link:../report/perf/serial1.txt[serial1.txt].
 
 
 [[concurrent_optimizations]]

@@ -1,55 +1,54 @@
 # Resultados de perf para Serial1
-A continuación se muestran los resultados de perf para la versión original del código.
+A continuación se muestran los resultados de perf para la versión Serial1.
 Código ejecutado desde la copia.
 
 1. Primera ejecución:
+    Performance counter stats for './bin/optimized-serial job020.txt jobs':
 
-      Performance counter stats for './bin/optimized-serial job020.txt jobs':
+          2,994,234.54 msec task-clock:u              #    0.924 CPUs utilized
+                     0      context-switches:u        #    0.000 /sec
+                     0      cpu-migrations:u          #    0.000 /sec
+             1,279,996      page-faults:u             #  427.487 /sec
+    11,241,479,768,856      cycles:u                  #    3.754 GHz
+    25,974,182,834,512      instructions:u            #    2.31  insn per cycle
+     1,368,241,160,971      branches:u                #  456.959 M/sec
+           764,670,699      branch-misses:u           #    0.06% of all branches
 
-            2,962,539.37 msec task-clock:u              #    0.919 CPUs utilized
-                       0      context-switches:u        #    0.000 /sec
-                       0      cpu-migrations:u          #    0.000 /sec
-               1,279,997      page-faults:u             #  432.061 /sec
-      11,103,682,858,809      cycles:u                  #    3.748 GHz
-      25,974,185,966,132      instructions:u            #    2.34  insn per cycle
-       1,368,241,126,246      branches:u                #  461.847 M/sec
-             765,852,353      branch-misses:u           #    0.06% of all branches
+        3239.092719235 seconds time elapsed
 
-          3222.076899344 seconds time elapsed
-
-          2952.975135000 seconds user
-             3.624571000 seconds sys
+        2983.433199000 seconds user
+           3.682714000 seconds sys
 
 2. Segunda ejecución:
-      Performance counter stats for './bin/optimized-serial job020.txt jobs':
+    Performance counter stats for './bin/optimized-serial job020.txt jobs':
 
-           3,097,885.38 msec task-clock:u              #    0.922 CPUs utilized
-                      0      context-switches:u        #    0.000 /sec
-                      0      cpu-migrations:u          #    0.000 /sec
-              1,280,008      page-faults:u             #  413.188 /sec
-1     1,623,958,514,292      cycles:u                  #    3.752 GHz
-2     5,974,186,102,594      instructions:u            #    2.23  insn per cycle
-      1,368,241,262,708      branches:u                #  441.669 M/sec
-            765,542,596      branch-misses:u           #    0.06% of all branches
+          2,990,983.35 msec task-clock:u              #    0.924 CPUs utilized
+                     0      context-switches:u        #    0.000 /sec
+                     0      cpu-migrations:u          #    0.000 /sec
+             1,280,002      page-faults:u             #  427.954 /sec
+    11,237,257,246,407      cycles:u                  #    3.757 GHz
+    25,974,182,829,198      instructions:u            #    2.31  insn per cycle
+     1,368,241,156,852      branches:u                #  457.455 M/sec
+           764,698,917      branch-misses:u           #    0.06% of all branches
 
-         3361.390492872 seconds time elapsed
+        3236.447609481 seconds time elapsed
 
-         3087.785790000 seconds user
-            4.224982000 seconds sys
+        2980.496405000 seconds user
+           3.639952000 seconds sys
 
-3. Tercera ejecución:
-      Performance counter stats for './bin/optimized-serial job020.txt jobs':
+3. Tercer ejecución:
+    Performance counter stats for './bin/optimized-serial job020.txt jobs':
 
-            2,942,958.30 msec task-clock:u              #    0.920 CPUs utilized
-                       0      context-switches:u        #    0.000 /sec
-                       0      cpu-migrations:u          #    0.000 /sec
-               1,279,653      page-faults:u             #  434.819 /sec
-      11,079,142,818,719      cycles:u                  #    3.765 GHz
-      25,974,185,945,498      instructions:u            #    2.34  insn per cycle
-       1,368,241,105,467      branches:u                #  464.920 M/sec
-             765,666,509      branch-misses:u           #    0.06% of all branches
+          3,130,905.87 msec task-clock:u              #    0.927 CPUs utilized
+                     0      context-switches:u        #    0.000 /sec
+                     0      cpu-migrations:u          #    0.000 /sec
+             1,280,006      page-faults:u             #  408.829 /sec
+    11,774,580,992,943      cycles:u                  #    3.761 GHz
+    25,974,182,968,841      instructions:u            #    2.21  insn per cycle
+     1,368,241,296,601      branches:u                #  437.011 M/sec
+           764,737,691      branch-misses:u           #    0.06% of all branches
 
-          3197.733225296 seconds time elapsed
+        3376.565848501 seconds time elapsed
 
-          2933.210806000 seconds user
-             3.650883000 seconds sys
+        3120.046475000 seconds user
+           4.329412000 seconds sys
