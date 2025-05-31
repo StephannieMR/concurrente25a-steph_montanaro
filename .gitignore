@@ -2,3 +2,7 @@
 bin
 build
 doc
+*.Identifier
+Zone.Identifier
+*.Zone.Identifier
+.DS_Store 
