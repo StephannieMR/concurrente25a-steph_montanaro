@@ -4,6 +4,7 @@
 #include <cassert>
 #include <iostream>
 #include <random>
+#include <vector>
 
 #include "mergesort.hpp"
 
@@ -25,6 +26,7 @@ bool is_sorted(const std::vector<Type>& values) {
   return true;
 }
 
+// Llena el vector de valores aleatorios si no se leen desde la entrada estandar
 void random_fill(const size_t count, std::vector<int>& values) {
   // See https://en.cppreference.com/w/cpp/algorithm/merge
   std::random_device rd;
@@ -40,6 +42,7 @@ void random_fill(const size_t count, std::vector<int>& values) {
 int main(int argc, char* argv[]) {
   // Analyze arguents
   const size_t count = argc >= 2 ? std::stoull(argv[1]) : 0;
+  // Numero de hilos, leido de  la linea de comandos
   const int thread_count = argc >= 3 ? atoi(argv[2]) : omp_get_max_threads();
   const bool verbose = argc >= 4 ? std::stoi(argv[3]) : 1;
 
@@ -61,7 +64,7 @@ int main(int argc, char* argv[]) {
   }
 
   // TODO(you): parallelize using number of threads given by argv[2]
-  mergesort(values);
+  mergesort(values, thread_count);
   // Print sorted values, unless verbose mode is disabled
   if (verbose) {
     std::cout << values << std::endl;
