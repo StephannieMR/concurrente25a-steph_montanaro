@@ -3,7 +3,10 @@
 == Descripción
 Este repositorio contiene ejemplos de clase, ejercicios y tareas de la materia de "Programación paralela y concurrente".
 
+
+
 == Organización del proyecto
+[%autowidth.stretch]
 |===
 | Tecnología | Ejemplos | Ejercicios | Tareas
 
@@ -17,6 +20,8 @@ link:examples/pthreads/hello_order_busywait/[2.5. hello_order_busywait] +
 link:examples/pthreads/race_position/[2.6. race_position] +
 link:examples/pthreads/hello_order_semaphor/[2.7. hello_order_semaphor] +
 link:examples/pthreads/hello_order_cond_safe/[2.8 hello_order_cond_safe]
+link:examples/pthreads/prod_cons_bound/[2.9 prod_cons_bound] +
+link:examples/pthreads/prod_cons_unbound/[2.10 prod_cons_unbound]
 | 
 link:exercises/pthreads/recursive_hello/[4. recursive_hello] +
 link:exercises/pthreads/grandma_lottery/[6. grandma_lottery] +
@@ -25,7 +30,8 @@ link:exercises/pthreads/create_thread_team/[10. create_thread_team] +
 link:exercises/pthreads/delayed_busy_wait/[15. delayed_busy_wait] +
 link:exercises/pthreads/birthday_pinata/[16. birthday_pinata] +
 link:exercises/pthreads/building_tasks[19. building_tasks] +
-link:exercises/pthreads/delayed_busy_wait/readme.adoc[20. sem_vs_condsafe]
+link:exercises/pthreads/delayed_busy_wait/readme.adoc[20. sem_vs_condsafe] +
+link:exercises/pthreads/taskc/network_simul_packet_loss[27. network_simul_packet_loss]
 | 
 link:homeworks/serial/[Tarea01: serial]
 
