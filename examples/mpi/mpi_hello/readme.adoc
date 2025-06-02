@@ -1,0 +1,37 @@
+= Ejemplo 44. Hola mundo en MPI [mpi_hello]
+:experimental:
+:nofooter:
+:source-highlighter: pygments
+:sectnums:
+:stem: latexmath
+:toc:
+:xrefstyle: short
+
+
+[[problem_statement]]
+== Problem statement
+
+Haga que cada proceso del equipo salude, indicando su número, la cantidad de procesos miembros del equipo, y la máquina desde la que se ejecuta.
+
+----
+
+Hello from main thread of process 0 of 3 on hostname1
+Hello from main thread of process 2 of 3 on hostname2
+Hello from main thread of process 1 of 3 on hostname2
+
+----
+
+Dado que existe indeterminismo por la salida estándar, la salida que su programa obtenga sea distinta a la anterior.
+
+[[cluster]]
+== Ejecución en el clúster
+Resultado de correr el pregrama en el clúster:
+
+image::img/image.png[job.2036.out]
+
+[[credits]]
+== Credits
+
+*Copyright 2021 Jeisson Hidalgo <jeisson.hidalgo@ucr.ac.cr> CC-BY 4.0*
+
+link:https://jeisson.ecci.ucr.ac.cr/concurrente/2025a/material/#pthreads_hello[Hola mundo con Pthread, Profesor Jeisson H.]
