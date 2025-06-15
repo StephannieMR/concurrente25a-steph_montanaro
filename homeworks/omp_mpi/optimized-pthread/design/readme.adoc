@@ -1,0 +1,78 @@
+= Diseño de solución
+:experimental:
+:nofooter:
+:sectnums:
+:stem: latexmath
+:toc:
+:xrefstyle: short
+
+== Flujo del diseño:
+A continuación, se describe el flujo principal y simplificado de ejecución del programa paso a paso:
+
+1. Lectura de Datos:
+
+* Se lee el archivo de trabajo (job###.txt) usando `read_job_file()`.
+
+* Para cada simulación, se lee la matriz inicial desde el .bin usando `read_matrix_file()`.
+
+2. Ejecución de la Simulación:
+
+* Se inicia el cálculo de transferencia de calor con `run_simulation()`.
+
+* La simulación se ejecuta en bucle hasta que se alcance el equilibrio, cada paso de un estado a otro lo hace `simulation_step()`.
+
+3. Generación del Reporte:
+
+* Una vez alcanzado el equilibrio, se llama a `generate_report()`.
+
+* Se crea un archivo de reporte (job###.tsv) con los resultados.
+
+* Se guarda el estado final de la lámina en un archivo binario (plate###-k.bin).
+
+4. Finalización:
+
+* Se liberan todos los recursos asignados a la memoria.
+
+=== Diagrama de memoria y UML 
+El objetivo de este diagrama es ejemplificar el flujo detallado anteriormente y mostrar de manera visual cómo se conectan los diferentes módulos del programa para realizar la simulación, además incluye los registros de datos y funciones de cada uno:
+
+image::../design/diagrams/Mem-UML-Design.drawio.svg[alt="Diagrama de la simulación"]
+
+== Diseño de concurrencia:
+La versión serial de la simulación de calor funciona de manera adecuada y en un tiempo óptimo para láminas cuyo tamaño sea pequeño o incluso mediano, sin embargo, en láminas de gran tamaño tarda mucho completar la simulación debido a que, en esta versión, un solo hilo va recorriendo las celdas y calculando su temperatura en el siguiente esta hasta completar toda la lámina, por lo que entre más celdas más tiempo tarda en recorrer y calcular. Además, este modelo es sensible a los parámetros y combinación de valores. Para que se acerque más a la realidad se debe de usar más celdas, dicho de otro modo, es dividir en más cuadrados(de tamaño h) la lámina y que el tiempo(Δt) que pasa entre cada estado(k) sea lo más pequeño posible.
+
+Para poder solucionar este problema se decide implementar una versión concurrente en la que el hilo principal se encarga de gestionar la simulación y se crea un equipo de hilos que se dividen el trabajo de calcular las temperaturas de las láminas en los distintos estados.
+
+En esta versión, cada hilo del equipo calcula la temperatura para una sección contigua de filas de la lámina, de la siguiente manera:
+
+* El hilo principal divide la lámina (matriz) en _N_ bloques de filas, donde _N_ es el número de hilos disponibles (ya sea definido por el usuario o determinado por los núcleos de la CPU).
+
+* Ejemplo: Para una lámina de 1000 filas y 4 hilos, cada hilo procesa 250 filas consecutivas (Hilo 0: filas 0-249, Hilo 1: filas 250-499, etc.).
+
+* Si la división no es exacta, los primeros hilos procesan una fila adicional para cubrir el residuo.
+
+* Se comienza la simulación y al finalizar cada iteración (cálculo de un estado k+1), los hilos se sincronizan mediante una barrera (o pthread_barrier). Esto garantiza que todos los hilos terminen su trabajo antes de:
+
+    ** Intercambiar los punteros de las matrices (k ↔ k+1) para la siguiente iteración. (El intercambio de punteros es atómico y lo realiza únicamente el hilo principal para evitar condiciones de carrera.)
+
+    ** Verificar condiciones de terminación (equilibrio térmico).
+
+*Ventajas claves de este diseño*:
+
+* _Localidad Espacial_: Cada hilo opera en un bloque contiguo de memoria, maximizando el uso de de la CPU.
+
+* _Balance de Carga_: Como todas las celdas requieren un tiempo de cálculo similar, la división estática asegura que los hilos terminen casi simultáneamente.
+
+* _Overhead Mínimo_: La sincronización solo ocurre al final de cada iteración, evitando contención durante el cálculo y que haya espoera activa.
+
+=== Diagrama UML y mapeo de los hilos
+El objetivo de este diagrama es ejemplificar el flujo detallado anteriormente y mostrar de manera visual, partiendo del diagrama anterior:
+
+image::../design/diagrams/simulation_update_design.svg[alt="Diagrama de la simulación"]
+
+== Pseudocódigo
+
+Este proyecto desarrolla una alternativa concurrente a la serial antes presentada, sin embargo, la estrucutra principal se sigue manteniendo, dice diseño se encuentra en: link:serial/design/readme.adoc[Serial]
+
+
+Para este proyecto los cambios mas signiicativos se encontraba en el modulo _simulation.h_ por lo que se hizo un pseudocodigo con las ideas generales para hacer posible la concurrencia. Dicho docuemnto se encuentra en link:pseudo/simulation.pseudo[Simulation]

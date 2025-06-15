@@ -1,0 +1,302 @@
+= Reporte de optimizaciones
+:experimental:
+:nofooter:
+:source-highlighter: pygments
+:sectnums:
+:stem: latexmath
+:toc:
+:xrefstyle: short
+
+
+[[serial_optimizations]]
+== Optimizaciones seriales
+
+[%autowidth.stretch,options="header"]
+|===
+|Iter. |Etiqueta |Duración (s) |_Speedup_ |Descripción corta
+|0 |Serial0 |3381.60 _(~56.36 min)_|1.00 |Versión serial inicial (Tarea01)
+|1 |Serial1 |3236.44 _(~53.94 min)_ | 1.044| Sacar el factor del `simulation_step`
+|2 |---- |3292.09 _(~54.87 min)_ | 0.98| Guardar referencias a memoria
+|3 |---- |3353.52 _(~55.82 min)_ | 0.96| Aplanar matrices en arreglos
+|4 |---- |3717.22 _(~61.95 min)_ | 0.87| Simplificar cálculos manualmente
+|===
+
+
+[[serial_iter00]]
+=== Versión serial original (Tarea01)
+
+Entre los aspectos positivos del programa se encuentra el manejo de las láminas, el código usa dos matrices (current_state y next_state) para almacenar los estados k y k+1, respectivamente. Al final de cada paso, los punteros de estas matrices se intercambian para evitar copiar datos, mejorando la eficiencia. La idea es no tener más de 2 matrices en memoria a la vez, para evitar problemas, especialmente cuando estas son muy grandes.
+Otro punto positivo es separación modular del código: lectura, simulación y escritura de resultados. De forma que cada módulo se encarga de una parte concreta de la simualción. 
+
+Basado en el análisis perf y callgring la función simulation_step en el módulo de simulation.c domina el tiempo de ejecución (>99% de las instrucciones), lo que la convierte en el objetivo principal para optimización.
+
+image::../report/img/Callgrind_serial1.png[alt="Callgrind versión Serial1"]
+
+Entre los aspectos que se pueden mejor se encuentra:
+
+* El factor del cálculo (la parte que no se relaciona con las celdas de la matriz) se calcula en cada iteración.
+* Los accesos a memoria son indirectos (matrix->data[i][j])
+* El uso de double** como representación de matriz dispersa la memoria.
+
+Para determinar el tiempo serial original _(baseline)_ se ejecuto la copia del la version serial original 3 veces y se tomo el menor valor, dichas mediciones se hicieron en el clúster Poás en uno de sus nodos esclavos: 
+
+*Resultados de las 3 ejecuciones:*
+
+* 3472.724063823 seconds time elapsed _(~57.37 min)_
+* *3381.609669566 seconds time elapsed _(~56.36 min)_*
+* 3443.405920762 seconds time elapsed _(~57.39 min)_
+
+Se tomará como baseline 3381.60 segundos. Los analisis perf correpondientes se encunetraran especificados en link:../report/perf/serial0.txt[serial0.txt].
+
+NOTE: Al ejecutar este programa en el clúster se utilizó el -overcommit como estaba en el ejemplo del archivo del propio clúster, sin embargo, al ejecutar más pruebas se notó que, al menos en la versión serial, la verisión sin -overcommit suele durar menos. Para este reporte se utiliza, tanto la versión serial como la concurrente, con -overcommit para que las pruebas sean consistentes.
+
+[[serial_iter01]]
+=== Iteración 1
+
+En esta iteración se busca eliminar un cálculo redundante que se realiza en cada estado. Dentro del doble bucle que actualiza la temperatura de cada celda, se recalculaba una constante que sus tres componentes (alpha, delta_t, h) no se modifican durante la simulación. La idea es calcular este valor una única vez al inicio de cada paso y reutilizarlo puede reducir el número total de operaciones de punto flotante innecesarias. El cambio consiste en mover este cálculo fuera del bucle de iteración sobre la matriz.
+Algunos cambios en el código:
+* *Código original:*
+
+    bool simulation_step(Matrix* current, Matrix* next, double time_step, double thermal_diffusivity, double cell_dimensions, double equilibrium_sensitivity) { .. }
+
+* *Nueva version:*
+
+    bool simulation_step(Matrix* current, Matrix* next, double dt_alpha_over_h2, double equilibrium_sensitivity);
+
+*Resultados de las 3 ejecuciones:*
+
+* 3239.092719235 seconds time elapsed _(~53.98 min)_
+* *3236.447609481 seconds time elapsed _(~53.94 min)_*
+* 3236.447609481 seconds time elapsed _(~56.276min)_
+
+Esta optimización tuvo una mejora en el tiempo reduciendo de 3381.60 s a 3236.44 s, lo que representa un o que representa un speedup de aproximadamente 1.04x. La razón principal de la mejora es que al evitar recalcular una constante dentro de los bucles anidados se redujo el número total de operaciones ejecutadas, especialmente en una función como simulation_step que domina el tiempo de ejecución. Por lo que se concluye que la primera optimización fue efectiva para reducir el  tiempo total de ejecución y se usará de base para siguientes optimizaciones.
+
+[[serial_iter02]]
+=== Iteración 2
+
+En esta iteración se busca hacer mejor uso de la memoria por lo que se propuso una optimización enfocada en reducir el número de accesos indirectos. La idea es que en lugar de acceder repetidamente a elementos de la matriz se accedan solo una vez y se almacenan previamente en variables temporales los punteros a las filas relevantes (row_prev, row_current, row_next, etc.) y luego se accede mediante row_current[j]. En teoría, estos cambios reduce el número total de accesos a memoria por iteración, ya que se evitan accesos repetidos y se aprovecha mejor la localidad espacial.
+
+Algunos cambios en el código:
+
+* *Código original:*
+
+    double new_temp = current->data[i][j] + dt_alpha_over_h2 * (
+    current->data[i-1][j] +  // Celda de arriba
+    current->data[i][j+1] +  // Celda de la derecha
+    current->data[i+1][j] +  // Celda de abajo
+    current->data[i][j-1] -  // Celda de la izquierda
+    4 * current->data[i][j]);
+
+* *Nueva version:*
+
+    // Acceder una sola vez a estos valores para mejorar rendimiento
+    double center = row_current[j];   // Actual
+    double top = row_prev[j];         // Celda de arriba
+    double right = row_current[j+1];  // Celda de la derecha
+    double bottom = row_next[j];      // Celda de abajo
+    double left = row_current[j-1];   // Celda de la izquierda
+    // Aplicar la formula de transferencia de calor
+    double new_temp = center + dt_alpha_over_h2 * (top + right + bottom + left - 4 * center);
+
+
+*Resultados de las 3 ejecuciones:*
+
+* *3292.092719235 seconds time elapsed _(~54.87 min)_*
+* 3499.970998366 seconds time elapsed _(~58.33 min)_
+* 3646.544505395 seconds time elapsed _(~60.77 min)_
+
+A pesar de que la segunda optimización buscaba reducir accesos repetitivos a memoria mediante variables intermedias, los resultados demostraron que el rendimiento no mejoró. Por el contrario, se observaron incrementos significativos en el tiempo de ejecución. Esto sugiere que el compilador ya aplicaba estrategias efectivas de optimización para estos accesos, y la intervención manual pudo haber alterado este acceso y complicado el manejo de punteros por las instrucciones adicionales. Por lo que se concluye que la segunda optimización no fue efectiva e incluso tuvo un impacto negativo en tiempo total de ejecución y se regresara a la versión anterior.
+
+[[serial_iter03]]
+=== Iteración 3
+
+Esta iteración tiene como objetivo "aplastar" las matrices de 2 dimensiones (matrix->data[i][j]) a una dimensión (data[i * cols + j]). La idea es cambiar la asignación dinámica de punteros dobles (double**) a uno simple (double*) para reducir la sobrecarga de memoria y la localidad espacial ya que los datos se almacenan de forma contigua. En teoría, esto debería mejorar el rendimiento pues, se eliminan accesos indirectos y se obtiene un acceso más eficiente a los datos.
+
+Algunos cambios en el código:
+
+* *Código original:*
+
+    typedef struct { ...
+        double** data;       /**< Puntero a los datos de la matriz. */
+    } Matrix;
+
+    double new_temp = current->data[i][j] + dt_alpha_over_h2 * (
+    current->data[i-1][j] +  // Celda de arriba
+    current->data[i][j+1] +  // Celda de la derecha
+    current->data[i+1][j] +  // Celda de abajo
+    current->data[i][j-1] -  // Celda de la izquierda
+    4 * current->data[i][j]);
+
+* *Nueva version:*
+
+    typedef struct { ...
+        double* data;       /**< Puntero a los datos de la matriz. */
+    } Matrix;
+
+    double new_temp = current->data[idx] + dt_alpha_over_h2 * (
+    current->data[(i - 1) * cols + j] +  // Celda de arriba
+    current->data[i * cols + (j + 1)] +  // Celda de la derecha
+    current->data[(i + 1) * cols + j] +  // Celda de abajo
+    current->data[i * cols + (j - 1)] -  // Celda de la izquierda
+    4 * current->data[idx]);
+
+*Resultados de las 3 ejecuciones:*
+
+* *3353.521237739 seconds time elapsed _(~55.82 min)_*
+* 3438.962937862 seconds time elapsed _(~57.31 min)_
+* 3392.586826879 seconds time elapsed _(~56.54 min)_
+
+La tercera optimización no resultó en una mejora de rendimiento como se esperaba. Aunque en teoría esta transformación puede mejorar la localidad espacial de la memoria y reducir la sobrecarga de punteros, en la práctica incrementó la cantidad de instrucciones ejecutadas y redujo la eficiencia por ciclo (IPC), afectando negativamente el rendimiento general. Las pruebas con perf mostraron un aumento en el tiempo total de ejecución  y los resultados de callgrind indicaron una mayor carga en la función principal de cálculo. Por lo que se concluye que la tercera optimización no fue efectiva e incluso tuvo un impacto negativo en tiempo total de ejecución y se regresara a la versión anterior.
+
+[[serial_iter04]]
+=== Iteración 4
+En esta versión se quiere enfocar solamente en cambiar la región critica, según el análisis de callgrind el 99% de de las instrucciones ejecutadas se encuentran en ´simulation_step´, por lo que los efuerzos de optimización se debe de centrar en esta parte. El objetivo de esta iteración es reducir a carga computacional y simplificar cálculos. La idea es eliminar el uso de la función fabs() para hacerlo por comparación directa y reordenar el cálculo de la difusión termica usando resultados intermedios.
+
+Algunos cambios en el código:
+
+* *Código original:*
+
+    if (fabs(new_temp - current->data[i][j]) > equilibrium_sensitivity) {
+        equilibrium_reached = false;
+    }
+
+* *Nueva version:*
+
+    if (delta > equilibrium_sensitivity || -delta > equilibrium_sensitivity) {
+        equilibrium_reached = false;
+    }
+
+*Resultados de las 3 ejecuciones:*
+
+* *3717.227701071 seconds time elapsed _(~61.95 min)_*
+* 3771.962779830 seconds time elapsed _(~62.86 min)_
+* 3875.650396430 seconds time elapsed _(~64.59 min)_
+
+A pesar de los esfuerzos por optimizar la función simulation_step, la cuarta optimización resultó en un incremento del tiempo de ejecución en lugar de una mejora. Sin embargo, los resultados muestran que el tiempo de ejecución aumentó consistentemente respecto a versiones anteriores. Este comportamiento puede deberse a que los cambios introducidos no mejoraron de forma significativa el acceso a memoria ni redujeron la carga computacional total.  El alto número de instrucciones ejecutadas y la tasa constante de ciclos por instrucción (IPC) indican que la eficiencia global del algoritmo no mejoró, confirmando que esta modificación no logró el objetivo esperado. Por lo que se concluye que la cuarta optimización no fue efectiva e incluso tuvo un impacto negativo en tiempo total de ejecución y se regresara a la versión anterior.
+
+[[serial_iterfinal]]
+=== Versión serial final
+
+La versión serial que se utilizará como baseline para la implementación concurrente es la Iteración 1, con una duración promedio de *3292.09 segundos*. Esta decisión se fundamenta en que, aunque se probaron optimizaciones adicionales (Iteraciones 2, 3 y 4) que trabajaban sobre esta base, ninguna logró mejorar el tiempo de ejecución; por el contrario, algunas incrementaron la duración total. Por lo tanto, la Iteración 1 representa la versión serial optimizada más eficiente obtenida en este trabajo y constituye la referencia adecuada para evaluar el beneficio de las versiones concurrentes.
+
+Los análisis perf de las 3 ejecuciones referentes a esta optimización se encunetran en el archivo link:../report/perf/serial1.txt[serial1.txt].
+
+
+[[concurrent_optimizations]]
+== Optimizaciones concurrentes
+
+[%autowidth.stretch,options="header"]
+|===
+|Iter. |Etiqueta |Duración (s) |_Speedup_ |Eficiencia |Descripción corta
+|- |Serial1 | 3236.44 _(~53.94 min)_ |1.00 |1.00 |Versión serial final
+|1 |Conc0 | 1716.23 _(~28.60 min)_| 1.89| 0.47|Versión concurrente inicial (Tarea02)
+|2 | | | | |
+|3 | | | | |Versión concurrente final
+|===
+
+
+[[conc_iter00]]
+=== Versión concurrente inicial (Tarea02)
+
+La versión concurrente inicial es en sí misma una optimización, ya que distribuye en trabajo en tre varios hilos haciendo que, en casos grandes, se tarde menos en terminar ejecución uqe la versión serial. Entre otros aspectos positivos se encuentran la distribución equitativa de carga de trabajo entre los hilos, los hilos trabajan en bloques de memoria continuos para aprobvechar la localidad espacial, la lógica modular.
+
+El análisis de callgrind demuestra que la mayor parte del trabajo se hace en funciones como thread_simulation_step (equivalente a simulation_step en la version serial) y dentro de esta función es donde se utiliza pthread_create. Tambien aparece una carga importante en copy_matrix, initialize_matrix y en funcones como malloc y free.
+
+image::../report/img/Callgrind_conc1.png[alt="Callgrind versión Conc0"]
+
+Entre los aspectos que se pueden mejor se encuentra:
+
+* La creación y destrucción de hilos en cada paso de la simulación.
+* Sincronización de barrera en cada iteración, porque pued ecrear un cuello de botella.
+* Cambiar el mapeo estatico por uno dinámico.
+
+Para determinar el tiempo serial original _(baseline)_ se ejecuto la copia del la version concurrente original 3 veces y se tomo el menor valor, dichas mediciones se hicieron en el clúster Poás en uno de sus nodos esclavos: 
+
+*Resultados de las 3 ejecuciones:*
+
+* *1716.239169864 seconds time elapsed _(~28.60 min)_*
+* 1801.135073516 seconds time elapsed _(~30.02 min)_
+* 1792.373324986 seconds time elapsed _(~29.87 min)_
+
+Se tomará como baseline 1716.23 segundos. Los analisis perf correpondientes se encuentran especificados en link:../report/perf/conc1.txt[conc1.txt].
+
+[[optimization_comparison]]
+== Comparación de optimizaciones
+=== Comparación de la duración contra el incremento de velocidad
+
+.Comparación de duración y speedup de las distintas optimizaciones
+[#img-duration_speedup,caption=Figure 1: ]
+image::../report/img/Duration_speedup.svg[alt="Duracion contra incremento de la velocidad"]
+
+Se muestra la duración en segundos (eje Y primario, izquierda) y el incremento de velocidad o speedup (eje Y secundario, derecha) de las diferentes versiones de la aplicación: seriales y concurrentes. Las versiones "FSerialF" corresponden a intentos de optimización serial que no aportaron mejora, mientras que "SerialF" y "ConcF" representan las mejores versiones optimizadas serial y concurrente, respectivamente.
+
+El proceso de optimización inició con esta versión base, cuyo tiempo de ejecución fue de aproximadamente 3381.6 segundos.
+
+Posteriormente, se aplicaron intentos de optimización serial, de los cuales únicamente "Serial1" (donde se evitó recalcular un factor constante) logró reducir la duración a 3236.4 segundos, obteniendo un speedup de 1.04. Las demás versiones "FSerial" no representaron mejoras efectivas, e incluso algunas incrementaron el tiempo de ejecución.
+
+La mayor diferencia en cuanto incremento de desempeño se observa con la primera versión concurrente ("Conc1"), que redujo el tiempo de ejecución a 1716.2 segundos, logrando un speedup de 1.89 respecto a "Serial1". Este resultado evidencia que el mayor impacto en la reducción de duración provino de la paralelización del cálculo, más que de las optimizaciones manuales aplicadas en la versión serial.
+
+=== Comparación del incremento de velocidad contra la eficiencia
+.Comparación del incremento de velocidad y la eficiencia de las distintas optimizaciones
+[#img-speedup_efficiency,caption=Figure 2: ]
+image::../report/img/Speedup_efficiency.svg[alt="Speedup contra eficiencia"]
+
+Se muestra el incremento de velocidad (eje Y secundario, derecha) y la eficiencia (eje Y primario, izquierda) de las diferentes versiones de la aplicación. Se muestra la eficiencia relativa (en porcentaje) de cada versión, calculada como el speedup dividido entre el número de hilos utilizados. Las versiones seriales fueron evaluadas con un solo hilo (100 % base), mientras que la versión concurrente se evaluó con 4 hilos.
+
+La Figura 2 permite visualizar la eficiencia lograda por cada versión en función de los recursos utilizados. Para calcular la eficicencia se utiliza una relación entre el incremento de velocidad y la cantidad de trabajadores (w) que tuvieron que involucrarse para conseguirlo. Como es esperable, las versiones seriales mantienen eficiencias cercanas al 100 %, ya que fueron ejecutadas con un solo hilo/trabajador. En particular, "Serial1" superó levemente la eficiencia base al lograr un speedup de 1.04× (104 %), mientras que las versiones "FSerial" redujeron su eficiencia debido a que, pese a los cambios aplicados, no lograron disminuir el tiempo de ejecución, resultando en eficiencias inferiores al 100 %.
+
+Por otra parte, la versión concurrente ("Conc1"), que empleó 4 hilos, obtuvo una eficiencia del 47.25 %, lo cual representa un resultado esperable debido ala paralelización y la comunicación entre hilos. Aunque la eficiencia decrece es razonable debido a que factores como la sincronización y la partición de datos limitan la escalabilidad perfecta. Es decir que, la versión concurrente sacrificó eficiencia teórica para lograr una mejora significativa en el tiempo de ejecución.
+
+[[concurrency_comparison]]
+== Comparación del grado de concurrencia
+
+=== Ejecuciones con distinta cantidad de hilos
+En esta sección se comparan las ejecuciones de la versión concurrente con diferentes cantidades de hilos. Se realizaron pruebas con 2, 4, 8 y 16 hilos para evaluar el impacto en el tiempo de ejecución y la eficiencia.
+Pra los tiempo de la version concurrente con 1 hilo se utilizó el tiempo versión serial final (Serial1) debido a que deberian de tener un tiempo similar. Para la duracion con 4 hilos de ejcución se utilizan los tiempos de la version concurrente inicial (Conc0) ya que esta fue la que se ejecuto con 4 hilos.
+
+* Ejecuciones con 2 hilos
+** *Resultados de las 3 ejecuciones:*
+*** 2292.380155191 seconds time elapsed _(~38.21 min)_
+*** *2273.392910312 seconds time elapsed _(~37.89 min)_*
+*** 2274.562005681 seconds time elapsed _(~37.91 min)_
+
+* Ejecuciones con 8 hilos
+** *Resultados de las 3 ejecuciones:*
+
+*** *1884.199093297 seconds time elapsed _(~31.40 min)_*
+*** 1993.402021143 seconds time elapsed _(~33.22 min)_
+*** 2016.205402168 seconds time elapsed _(~33.60 min)_
+
+* Ejecuciones con 16 hilos
+** *Resultados de las 3 ejecuciones:*
+
+*** 1809.087536078 seconds time elapsed _(~30.15 min)_
+*** 1921.527010280 seconds time elapsed _(~32.02 min)_
+*** *1796.388611584 seconds time elapsed _(~29.93 min)_*
+
+=== Resumen de resultados
+[%autowidth.stretch,options="header"]
+|===
+|# |Etiqueta |Descripción corta |Hilos |Duración (s) |Speedup |Eficiencia
+|1 | S/1 |Un solo hilo (serial final) |1 |3236.44 _(~53.94 min)_ |1.0 |1.0
+|2 | hC |Tantos hilos como la mitad de CPU's |2 |2273.39  _(~37.89 min)_|1.42 | 0.71
+|3 | 1C |Tantos hilos como CPU's |4 |1716.23  _(~28.60 min)_ |1.8858 |0.4715
+|4 | 2C |Dos hilos por CPU |8 |1884.19 _(~31.40 min)_ |1.7181 |0.2147
+|5 | 4C |Cuatro hilos por CPU |16 |1796.38 _(~29.93 min)_ |1.8028 |0.1127
+|===
+
+.Comparación del grado de concurrencia
+[#img-concurrency_comparison,caption=Figure 3: ]
+image::../report/img/Threads_speedup_efficiency.svg[alt="Grado de concurrencia"]
+
+¿Afecta el grado de concurrencia en el desempeño y eficiencia?::
+
+El grado de concurrencia afecta significativamente el desempeño y la eficiencia de la aplicación. A medida que se incrementa el número de hilos, se observa una mejora en el tiempo de ejecución, hasta llegar a la cantidad de hilos igual a la cantidad de CPU's disponibles. A partir de este punto, el incremento de hilos no mejora el tiempo de ejecución y, en algunos casos, incluso lo empeora. Esto se debe a que la sobrecarga de gestión de hilos y la sincronización entre ellos pueden superar las ganancias obtenidas por la paralelización del trabajo pues se estan creando más hilos que CPU's disponibles, lo que genera una mayor competencia por los recursos del sistema y una disminución de la eficiencia.
+Por otro lado, la eficiencia (speedup dividido por número de hilos) decrece a medida que aumentan los hilos, reflejando que los recursos de hardware no se están utilizando de manera proporcionalmente efectiva cuando hay más hilos que CPUs físicas disponibles.
+
+¿Cuál es la cantidad de hilos óptima para conseguir el mejor rendimiento?::
+
+La cantidad de hilos óptima para conseguir el mejor rendimiento es aquella que coincide con la cantidad de CPU's disponibles en el sistema. En este caso, se observó que al utilizar 4 hilos (uno por cada CPU disponible), se logró el mejor speedup (1.89) y una eficiencia razonable (47.25 %). A partir de este punto, aumentar el número de hilos no resultó en mejoras significativas y, en algunos casos, incluso empeoró el rendimiento debido a la sobrecarga de gestión de hilos y la competencia por los recursos del sistema.
+
+TIP: El documento con los gráficos y las tablas que se utilizarón para este reporte se encuentran en el link:
+https://docs.google.com/spreadsheets/d/12nQQFkXLC8HVTDYDtnd5BzM2nfTJg971284f6kI3vGw/edit?usp=sharing

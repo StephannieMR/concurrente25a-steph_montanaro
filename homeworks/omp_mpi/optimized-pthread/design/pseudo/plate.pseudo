@@ -1,0 +1,75 @@
+// Variables importantes
+int R;   // Filas
+int C; // Columnas
+matriz_actual[R][C]
+matriz_siguiente[R][C]
+
+// Subruntinas generales
+procedure ejecutar_simulacion(matriz_actual, matriz_siguiente, dt, alpha, h, epsilon)
+k := 0
+do
+    // Actualizar las temperaturas en la matriz siguiente usando los valores de la matriz actual
+    actualizar_temperaturas(matriz_actual, matriz_siguiente, dt, alpha, h)
+     
+    // Verificar si se ha alcanzado el equilibrio termico
+    if validar_equilibrio(matriz_actual, matriz_siguiente, epsilon) then
+        ...
+    end if
+    
+    // Intercambiar las matrices (matriz siguiente se convierte en la actual)
+    swap(matriz_actual, matriz_siguiente)
+    
+    k := k + 1
+while validar_equilibrio = false
+
+// Matriz cuando se llega al estado de equilibrio
+return estado_final(k, matriz_actual)
+end procedure
+
+procedure actualizar_temperaturas(matriz_actual, matriz_siguiente, dt, alpha, h)
+// Actualizar cada celda de la matriz con base en las cautro celdas vecinas}
+// Se ignoran las celdas de los bordes, su temperatura se mantiene
+for i := 1 to R-2 do
+    for j := 1 to C-2 do
+        matriz_siguiente[i, j] := calcular_nueva_temperatura(matriz_actual, i, j, dt, alpha, h)
+    end for
+end for
+end procedure
+
+procedure validar_equilibrio(matriz_actual, matriz_siguiente, epsilon)
+// Recorrer la matriz para saber si ya se llego al punto de equilibrio
+for i := 0 to R-1 do
+    for j := 0 to C-1 do
+        // Si la diferencia es mas que epsilon, no se ha llegado al punto de equlibrio
+        if abs(matriz_siguiente[i, j] - matriz_actual[i, j]) > epsilon then
+            // COn solo una que no cumplabasta para hacer un nuevo estado
+            return false
+        end if
+    end for
+end for
+return true
+end procedure
+
+//Subrutnas especificas
+// Libera la memoria que utiliza la matriz cuando ya no se ocupa
+procedure liberar_matriz(matriz){...}
+
+// Intercambia lo que esta en la matriz siguiente al actual cunado cambia el estado
+procedure swap(matriz_actual, matriz_siguiente){...}
+
+// Calcula la nueva temperatura en una celda específica de la matriz, utilizando la fórmula de transferencia de calor
+procedure calcular_nueva_temperatura(matriz_actual, i, j, h, alpha, dt)
+
+// Acceder a las temperaturas de las celdas adyacentes
+temp_arriba := matriz_actual[i-1][j]
+temp_abajo := matriz_actual[i+1][j]
+temp_izquierda := matriz_actual[i][j-1]
+temp_derecha := matriz_actual[i][j+1]
+temp_central := matriz_actual[i][j]
+
+// Calcular el cambio de temperatura usando la ecuacion de calor
+nueva_temp := temp_central + (alpha * dt / h^2) * 
+            (temp_arriba + temp_abajo + temp_izquierda + temp_derecha - 4 * temp_central)
+
+return nueva_temp
+end function

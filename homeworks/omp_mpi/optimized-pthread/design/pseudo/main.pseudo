@@ -1,0 +1,39 @@
+// Subrutina principal que maneja el flujo general del programa
+procedure main(argc, argv[]) 
+    // Variables importantes
+    archivo_entrada := argv[1]
+    bin_archivo := ""
+    dt, alpha, h, epsilon := 0.0
+    R, C := 0, 0  // Dimensiones de la matriz
+    matriz_actual, matriz_siguiente := NULL, NULL
+    estado_final := {}
+    
+    // Leer el archivo txt y procesar linea por linea
+    while not end_of_file(archivo_entrada) do
+        // Leer la linea y extraer los parámetros
+        leer_linea(archivo_entrada, bin_archivo, dt, alpha, h, epsilon)
+        
+        // Leer R y C desde el archivo binario
+        R, C := leer_tamanio_bin(bin_archivo)
+        
+        // Crear dos matrices, una para el estado actual y otra para el estado siguiente
+        matriz_actual := crear_matriz(R, C)
+        matriz_siguiente := crear_matriz(R, C)
+        
+        // Inicializar la matriz actual con datos desde el archivo binario
+        inicializar_matriz(matriz_actual, bin_archivo)
+
+        // Simulación de transferencia de calor
+        estado_final := ejecutar_simulacion(matriz_actual, matriz_siguiente, dt, alpha, h, epsilon)
+
+        // Guardar el reporte del resultado en .tsv
+        escribir_reporte(generar_archivo_rep(bin_archivo), reporte)
+        
+        // Guardar la ultima matriz en un bin
+        escribir_archivo_bin(generar_equilibrio_rep(bin_archivo, reporte.estado_k), lamina)
+        
+        // Liberar memoria de ambas matrices
+        liberar_matriz(matriz_actual)
+        liberar_matriz(matriz_siguiente)
+    end while
+end procedure
