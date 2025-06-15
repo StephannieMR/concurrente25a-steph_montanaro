@@ -240,6 +240,18 @@ Posteriormente, se aplicaron intentos de optimización serial, de los cuales ún
 
 La mayor diferencia en cuanto incremento de desempeño se observa con la primera versión concurrente ("Conc1"), que redujo el tiempo de ejecución a 1716.2 segundos, logrando un speedup de 1.89 respecto a "Serial1". Este resultado evidencia que el mayor impacto en la reducción de duración provino de la paralelización del cálculo, más que de las optimizaciones manuales aplicadas en la versión serial.
 
+==== Comparación del incremento de velocidad contra la eficiencia
+.Comparación del incremento de velocidad y la eficiencia de las distintas optimizaciones
+[#img-speedup_efficiency,caption=Figure 2: ]
+image::../report/img/Speedup_efficiency.svg[alt="Speedup contra eficiencia"]
+
+Se muestra el incremento de velocidad (eje Y secundario, derecha) y la eficiencia (eje Y primario, izquierda) de las diferentes versiones de la aplicación. Se muestra la eficiencia relativa (en porcentaje) de cada versión, calculada como el speedup dividido entre el número de hilos utilizados. Las versiones seriales fueron evaluadas con un solo hilo (100 % base), mientras que la versión concurrente se evaluó con 4 hilos.
+
+La Figura 2 permite visualizar la eficiencia lograda por cada versión en función de los recursos utilizados. Para calcular la eficicencia se utiliza una relación entre el incremento de velocidad y la cantidad de trabajadores (w
+) que tuvieron que involucrarse para conseguirlo. Como es esperable, las versiones seriales mantienen eficiencias cercanas al 100 %, ya que fueron ejecutadas con un solo hilo/trabajador. En particular, "Serial1" superó levemente la eficiencia base al lograr un speedup de 1.04× (104 %), mientras que las versiones "FSerial" redujeron su eficiencia debido a que, pese a los cambios aplicados, no lograron disminuir el tiempo de ejecución, resultando en eficiencias inferiores al 100 %.
+
+Por otra parte, la versión concurrente ("Conc1"), que empleó 4 hilos, obtuvo una eficiencia del 47.25 %, lo cual representa un resultado esperable debido ala paralelización y la comunicación entre hilos. Aunque la eficiencia decrece es razonable debido a que factores como la sincronización y la partición de datos limitan la escalabilidad perfecta. Es decir que, la versión concurrente sacrificó eficiencia teórica para lograr una mejora significativa en el tiempo de ejecución.
+
 [[concurrency_comparison]]
 === Comparación del grado de concurrencia
 
