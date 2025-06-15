@@ -220,13 +220,9 @@ Para determinar el tiempo serial original _(baseline)_ se ejecuto la copia del l
 
 Se tomará como baseline 1716.23 segundos. Los analisis perf correpondientes se encuentran especificados en link:../report/perf/conc1.txt[conc1.txt].
 
-[[conc_iter01]]
-=== Iteración 1
-
-
 [[optimization_comparison]]
-=== Comparación de optimizaciones
-==== Comparación de la duración contra el incremento de velocidad
+== Comparación de optimizaciones
+=== Comparación de la duración contra el incremento de velocidad
 
 .Comparación de duración y speedup de las distintas optimizaciones
 [#img-duration_speedup,caption=Figure 1: ]
@@ -240,19 +236,67 @@ Posteriormente, se aplicaron intentos de optimización serial, de los cuales ún
 
 La mayor diferencia en cuanto incremento de desempeño se observa con la primera versión concurrente ("Conc1"), que redujo el tiempo de ejecución a 1716.2 segundos, logrando un speedup de 1.89 respecto a "Serial1". Este resultado evidencia que el mayor impacto en la reducción de duración provino de la paralelización del cálculo, más que de las optimizaciones manuales aplicadas en la versión serial.
 
-==== Comparación del incremento de velocidad contra la eficiencia
+=== Comparación del incremento de velocidad contra la eficiencia
 .Comparación del incremento de velocidad y la eficiencia de las distintas optimizaciones
 [#img-speedup_efficiency,caption=Figure 2: ]
 image::../report/img/Speedup_efficiency.svg[alt="Speedup contra eficiencia"]
 
 Se muestra el incremento de velocidad (eje Y secundario, derecha) y la eficiencia (eje Y primario, izquierda) de las diferentes versiones de la aplicación. Se muestra la eficiencia relativa (en porcentaje) de cada versión, calculada como el speedup dividido entre el número de hilos utilizados. Las versiones seriales fueron evaluadas con un solo hilo (100 % base), mientras que la versión concurrente se evaluó con 4 hilos.
 
-La Figura 2 permite visualizar la eficiencia lograda por cada versión en función de los recursos utilizados. Para calcular la eficicencia se utiliza una relación entre el incremento de velocidad y la cantidad de trabajadores (w
-) que tuvieron que involucrarse para conseguirlo. Como es esperable, las versiones seriales mantienen eficiencias cercanas al 100 %, ya que fueron ejecutadas con un solo hilo/trabajador. En particular, "Serial1" superó levemente la eficiencia base al lograr un speedup de 1.04× (104 %), mientras que las versiones "FSerial" redujeron su eficiencia debido a que, pese a los cambios aplicados, no lograron disminuir el tiempo de ejecución, resultando en eficiencias inferiores al 100 %.
+La Figura 2 permite visualizar la eficiencia lograda por cada versión en función de los recursos utilizados. Para calcular la eficicencia se utiliza una relación entre el incremento de velocidad y la cantidad de trabajadores (w) que tuvieron que involucrarse para conseguirlo. Como es esperable, las versiones seriales mantienen eficiencias cercanas al 100 %, ya que fueron ejecutadas con un solo hilo/trabajador. En particular, "Serial1" superó levemente la eficiencia base al lograr un speedup de 1.04× (104 %), mientras que las versiones "FSerial" redujeron su eficiencia debido a que, pese a los cambios aplicados, no lograron disminuir el tiempo de ejecución, resultando en eficiencias inferiores al 100 %.
 
 Por otra parte, la versión concurrente ("Conc1"), que empleó 4 hilos, obtuvo una eficiencia del 47.25 %, lo cual representa un resultado esperable debido ala paralelización y la comunicación entre hilos. Aunque la eficiencia decrece es razonable debido a que factores como la sincronización y la partición de datos limitan la escalabilidad perfecta. Es decir que, la versión concurrente sacrificó eficiencia teórica para lograr una mejora significativa en el tiempo de ejecución.
 
 [[concurrency_comparison]]
-=== Comparación del grado de concurrencia
+== Comparación del grado de concurrencia
 
-(pendiente)
+=== Ejecuciones con distinta cantidad de hilos
+En esta sección se comparan las ejecuciones de la versión concurrente con diferentes cantidades de hilos. Se realizaron pruebas con 2, 4, 8 y 16 hilos para evaluar el impacto en el tiempo de ejecución y la eficiencia.
+Pra los tiempo de la version concurrente con 1 hilo se utilizó el tiempo versión serial final (Serial1) debido a que deberian de tener un tiempo similar. Para la duracion con 4 hilos de ejcución se utilizan los tiempos de la version concurrente inicial (Conc0) ya que esta fue la que se ejecuto con 4 hilos.
+
+* Ejecuciones con 2 hilos
+** *Resultados de las 3 ejecuciones:*
+*** 2292.380155191 seconds time elapsed _(~38.21 min)_
+*** *2273.392910312 seconds time elapsed _(~37.89 min)_*
+*** 2274.562005681 seconds time elapsed _(~37.91 min)_
+
+* Ejecuciones con 8 hilos
+** *Resultados de las 3 ejecuciones:*
+
+*** *1884.199093297 seconds time elapsed _(~31.40 min)_*
+*** 1993.402021143 seconds time elapsed _(~33.22 min)_
+*** 2016.205402168 seconds time elapsed _(~33.60 min)_
+
+* Ejecuciones con 16 hilos
+** *Resultados de las 3 ejecuciones:*
+
+*** 1809.087536078 seconds time elapsed _(~30.15 min)_
+*** 1921.527010280 seconds time elapsed _(~32.02 min)_
+*** *1796.388611584 seconds time elapsed _(~29.93 min)_*
+
+=== Resumen de resultados
+[%autowidth.stretch,options="header"]
+|===
+|# |Etiqueta |Descripción corta |Hilos |Duración (s) |Speedup |Eficiencia
+|1 | S/1 |Un solo hilo (serial final) |1 |3236.44 _(~53.94 min)_ |1.0 |1.0
+|2 | hC |Tantos hilos como la mitad de CPU's |2 |2273.39  _(~37.89 min)_|1.42 | 0.71
+|3 | 1C |Tantos hilos como CPU's |4 |1716.23  _(~28.60 min)_ |1.8858 |0.4715
+|4 | 2C |Dos hilos por CPU |8 |1884.19 _(~31.40 min)_ |1.7181 |0.2147
+|5 | 4C |Cuatro hilos por CPU |16 |1796.38 _(~29.93 min)_ |1.8028 |0.1127
+|===
+
+.Comparación del grado de concurrencia
+[#img-concurrency_comparison,caption=Figure 3: ]
+image::../report/img/Threads_speedup_efficiency.svg[alt="Grado de concurrencia"]
+
+¿Afecta el grado de concurrencia en el desempeño y eficiencia?::
+
+El grado de concurrencia afecta significativamente el desempeño y la eficiencia de la aplicación. A medida que se incrementa el número de hilos, se observa una mejora en el tiempo de ejecución, hasta llegar a la cantidad de hilos igual a la cantidad de CPU's disponibles. A partir de este punto, el incremento de hilos no mejora el tiempo de ejecución y, en algunos casos, incluso lo empeora. Esto se debe a que la sobrecarga de gestión de hilos y la sincronización entre ellos pueden superar las ganancias obtenidas por la paralelización del trabajo pues se estan creando más hilos que CPU's disponibles, lo que genera una mayor competencia por los recursos del sistema y una disminución de la eficiencia.
+Por otro lado, la eficiencia (speedup dividido por número de hilos) decrece a medida que aumentan los hilos, reflejando que los recursos de hardware no se están utilizando de manera proporcionalmente efectiva cuando hay más hilos que CPUs físicas disponibles.
+
+¿Cuál es la cantidad de hilos óptima para conseguir el mejor rendimiento?::
+
+La cantidad de hilos óptima para conseguir el mejor rendimiento es aquella que coincide con la cantidad de CPU's disponibles en el sistema. En este caso, se observó que al utilizar 4 hilos (uno por cada CPU disponible), se logró el mejor speedup (1.89) y una eficiencia razonable (47.25 %). A partir de este punto, aumentar el número de hilos no resultó en mejoras significativas y, en algunos casos, incluso empeoró el rendimiento debido a la sobrecarga de gestión de hilos y la competencia por los recursos del sistema.
+
+TIP: El documento con los gráficos y las tablas que se utilizarón para este reporte se encuentran en el link:
+https://docs.google.com/spreadsheets/d/12nQQFkXLC8HVTDYDtnd5BzM2nfTJg971284f6kI3vGw/edit?usp=sharing
