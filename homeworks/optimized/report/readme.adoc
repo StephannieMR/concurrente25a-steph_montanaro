@@ -46,9 +46,9 @@ Para determinar el tiempo serial original _(baseline)_ se ejecuto la copia del l
 * *3381.609669566 seconds time elapsed _(~56.36 min)_*
 * 3443.405920762 seconds time elapsed _(~57.39 min)_
 
-Se tomará como baseline 3443.40 segundos. Los analisis perf correpondientes se encunetraran especificados en link:../report/perf/serial0.txt[serial0.txt].
+Se tomará como baseline 3381.60 segundos. Los analisis perf correpondientes se encunetraran especificados en link:../report/perf/serial0.txt[serial0.txt].
 
-NOTE: Al ejecutar este programa en el clúster se utilizó el -overcommit como estaba en el ejemplo del archivo del propio clúster, sin embargo, al ejecutar más pruebas se noto que, al menos en la versión serial, la verisión sin -overcommit suele durar menos, pero por causa del tiempo se mantendra esta versión.
+NOTE: Al ejecutar este programa en el clúster se utilizó el -overcommit como estaba en el ejemplo del archivo del propio clúster, sin embargo, al ejecutar más pruebas se notó que, al menos en la versión serial, la verisión sin -overcommit suele durar menos. Para este reporte se utiliza, tanto la versión serial como la concurrente, con -overcommit para que las pruebas sean consistentes.
 
 [[serial_iter01]]
 === Iteración 1
@@ -69,7 +69,7 @@ Algunos cambios en el código:
 * *3236.447609481 seconds time elapsed _(~53.94 min)_*
 * 3236.447609481 seconds time elapsed _(~56.276min)_
 
-Esta optimización tuvo una mejora en el tiempo reduciendo de 3381.60 s a 3236.44 s, lo que representa un o que representa un speedup de aproximadamente 1.04x.  La razón principal de la mejora es que al evitar recalcular una constante dentro de los bucles anidados se redujo el número total de operaciones ejecutadas, especialmente en una función como simulation_step que domina el tiempo de ejecución. Por lo que se concluye que la primera optimización fue efectiva para reducir el  tiempo total de ejecución y se usará de base para siguientes optimizaciones.
+Esta optimización tuvo una mejora en el tiempo reduciendo de 3381.60 s a 3236.44 s, lo que representa un o que representa un speedup de aproximadamente 1.04x. La razón principal de la mejora es que al evitar recalcular una constante dentro de los bucles anidados se redujo el número total de operaciones ejecutadas, especialmente en una función como simulation_step que domina el tiempo de ejecución. Por lo que se concluye que la primera optimización fue efectiva para reducir el  tiempo total de ejecución y se usará de base para siguientes optimizaciones.
 
 [[serial_iter02]]
 === Iteración 2
@@ -177,7 +177,7 @@ A pesar de los esfuerzos por optimizar la función simulation_step, la cuarta op
 [[serial_iterfinal]]
 === Versión serial final
 
-La versión serial que se utilizará como baseline para la implementación concurrente es la Iteración 1, con una duración promedio de 3292.09 segundos. Esta decisión se fundamenta en que, aunque se probaron optimizaciones adicionales (Iteraciones 2, 3 y 4) que trabajaban sobre esta base, ninguna logró mejorar el tiempo de ejecución; por el contrario, algunas incrementaron la duración total. Por lo tanto, la Iteración 1 representa la versión serial optimizada más eficiente obtenida en este trabajo y constituye la referencia adecuada para evaluar el beneficio de las versiones concurrentes.
+La versión serial que se utilizará como baseline para la implementación concurrente es la Iteración 1, con una duración promedio de *3292.09 segundos*. Esta decisión se fundamenta en que, aunque se probaron optimizaciones adicionales (Iteraciones 2, 3 y 4) que trabajaban sobre esta base, ninguna logró mejorar el tiempo de ejecución; por el contrario, algunas incrementaron la duración total. Por lo tanto, la Iteración 1 representa la versión serial optimizada más eficiente obtenida en este trabajo y constituye la referencia adecuada para evaluar el beneficio de las versiones concurrentes.
 
 Los análisis perf de las 3 ejecuciones referentes a esta optimización se encunetran en el archivo link:../report/perf/serial1.txt[serial1.txt].
 
@@ -189,7 +189,7 @@ Los análisis perf de las 3 ejecuciones referentes a esta optimización se encun
 |===
 |Iter. |Etiqueta |Duración (s) |_Speedup_ |Eficiencia |Descripción corta
 |- |Serial1 | 3236.44 _(~53.94 min)_ |1.00 |1.00 |Versión serial final
-|1 |Conc0 | 1716.23 _(~28.60 min)_| | |Versión concurrente inicial (Tarea02)
+|1 |Conc0 | 1716.23 _(~28.60 min)_| 1.89| 0.47|Versión concurrente inicial (Tarea02)
 |2 | | | | |
 |3 | | | | |Versión concurrente final
 |===
@@ -198,7 +198,7 @@ Los análisis perf de las 3 ejecuciones referentes a esta optimización se encun
 [[conc_iter00]]
 === Versión concurrente inicial (Tarea02)
 
-La versión concurrente inicial es en sí misma una optimización ya que distribuye en trabajo en tre varios hilos haciendo que, en casos grandes, se tarde menos en terminar ejecución uqe la versión serial. Entre otros aspectos positivos se encuentran la distribución equitativa de carga de trabajo entre los hilos, los hilos trabajan en bloques de memoria continuos para aprobvechar la localidad espacial, la lógica modular.
+La versión concurrente inicial es en sí misma una optimización, ya que distribuye en trabajo en tre varios hilos haciendo que, en casos grandes, se tarde menos en terminar ejecución uqe la versión serial. Entre otros aspectos positivos se encuentran la distribución equitativa de carga de trabajo entre los hilos, los hilos trabajan en bloques de memoria continuos para aprobvechar la localidad espacial, la lógica modular.
 
 El análisis de callgrind demuestra que la mayor parte del trabajo se hace en funciones como thread_simulation_step (equivalente a simulation_step en la version serial) y dentro de esta función es donde se utiliza pthread_create. Tambien aparece una carga importante en copy_matrix, initialize_matrix y en funcones como malloc y free.
 
@@ -218,19 +218,27 @@ Para determinar el tiempo serial original _(baseline)_ se ejecuto la copia del l
 * 1801.135073516 seconds time elapsed _(~30.02 min)_
 * 1792.373324986 seconds time elapsed _(~29.87 min)_
 
-Se tomará como baseline 1716.23 segundos. Los analisis perf correpondientes se encunetraran especificados en link:../report/perf/conc1.txt[conc1.txt].
+Se tomará como baseline 1716.23 segundos. Los analisis perf correpondientes se encuentran especificados en link:../report/perf/conc1.txt[conc1.txt].
 
 [[conc_iter01]]
 === Iteración 1
 
-#Para cada iteración del ciclo de optimización, cree una subsección como esta. Resuma en máximo un párrafo en qué consiste la optimización. Su objetivo es que quien lea este documento entienda claramente qué se intentó mejorar. Provea trocitos de código fuente o pseudocódigo que ayude a entender la optimización potencial. Indique si el intento logró incrementar el desempeño. En caso de no lograrlo, conjeture la causa. Eso ayudaría a ahorrar tiempo a otras personas que tengan la misma inquietud.#
-
 
 [[optimization_comparison]]
 === Comparación de optimizaciones
+==== Comparación de la duración contra el incremento de velocidad
 
-(pendiente)
+.Comparación de duración y speedup de las distintas optimizaciones
+[#img-duration_speedup,caption=Figure 1: ]
+image::../report/img/Duration_speedup.svg[alt="Duracion contra incremento de la velocidad"]
 
+Se muestra la duración en segundos (eje Y primario, izquierda) y el incremento de velocidad o speedup (eje Y secundario, derecha) de las diferentes versiones de la aplicación: seriales y concurrentes. Las versiones "FSerialF" corresponden a intentos de optimización serial que no aportaron mejora, mientras que "SerialF" y "ConcF" representan las mejores versiones optimizadas serial y concurrente, respectivamente.
+
+El proceso de optimización inició con esta versión base, cuyo tiempo de ejecución fue de aproximadamente 3381.6 segundos.
+
+Posteriormente, se aplicaron intentos de optimización serial, de los cuales únicamente "Serial1" (donde se evitó recalcular un factor constante) logró reducir la duración a 3236.4 segundos, obteniendo un speedup de 1.04. Las demás versiones "FSerial" no representaron mejoras efectivas, e incluso algunas incrementaron el tiempo de ejecución.
+
+La mayor diferencia en cuanto incremento de desempeño se observa con la primera versión concurrente ("Conc1"), que redujo el tiempo de ejecución a 1716.2 segundos, logrando un speedup de 1.89 respecto a "Serial1". Este resultado evidencia que el mayor impacto en la reducción de duración provino de la paralelización del cálculo, más que de las optimizaciones manuales aplicadas en la versión serial.
 
 [[concurrency_comparison]]
 === Comparación del grado de concurrencia
