@@ -1,0 +1,17 @@
+= Ejemplo 44. Hola mundo en MPI [mpi_hello]
+:experimental:
+:nofooter:
+:source-highlighter: pygments
+:sectnums:
+:stem: latexmath
+:toc:
+:xrefstyle: short
+
+
+[[problem_statement]]
+== Problem statement
+
+
+Cree un programa que lance 4 procesos (debe de asegurarse que sean exactamente 4, de lo contrario, notificar al usuario y terminar el programa).
+
+Cada proceso debe de generar un numero entero aleatorio entre 0 y 99, luego, mediante comunicacion punto a punto, distribuye esos datos de forma circular, de manera que los 4 tengan la suma de todos los valores generados.

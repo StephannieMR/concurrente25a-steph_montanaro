@@ -17,13 +17,13 @@ int main(int argc, char* argv[]) {
     // Obtener la cantidad total de procesos
     MPI_Comm_size(MPI_COMM_WORLD, &process_count);
     // Arreglo para almacenar el nombre del procesador (host) donde se ejecuta
-    este proceso
+    // este proceso
     char process_hostname[MPI_MAX_PROCESSOR_NAME] = { '\0' };
     int hostname_length = -1;
     // Obtener el nombre del procesador y su longitud
     MPI_Get_processor_name(process_hostname, &hostname_length);
     // Crear un flujo de salida en memoria para construir el mensaje completo
-    antes de imprimir
+    // antes de imprimir
     std::ostringstream out;
     // Construir el mensaje con la información del proceso
     out << "Hello from main thread of process " << process_number
