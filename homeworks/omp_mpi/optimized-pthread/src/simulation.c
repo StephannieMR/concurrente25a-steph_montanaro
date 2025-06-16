@@ -62,6 +62,7 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
     }
     return matrixk1;
 }
+
 /**
  * @brief Función para calcular cada paso de simulación usando OpenMP
  * @param current Matriz del estado actual de la simulación
@@ -83,10 +84,19 @@ bool openmp_simulation_step(Matrix* current, Matrix* next,
     // Variable compartida para verificar equilibrio global
     bool global_equilibrium = true;
 
-    // Establecer el número de hilos para OpenMP
+    // Establecer cuántos hilso a usar, viene de los argumentos
     omp_set_num_threads(config->num_threads);
+
+    // Se usa un parallel for para dividir el bucle entre multiples hilos, es
+    // especialmente util porque desde un inicio era un ciclo por contador,
+    // sin embargo se siguen creando y destruyendo hilos en cada iteracion
+    // Cada hilo procesa los calculos de un subconjunto de filas de la matriz,
+    // el schedule(static) divide las filas de la misma manera que se hacia
+    // anteriormente (mapeo por bloque)
     #pragma omp parallel for schedule(static)
     for (unsigned long i = 1; i < current->rows - 1; i++) {
+        // Cada hilo determina si en su seccion de matriz se alcanza el
+        // equilibrio local
         bool local_equilibrium = true;
         for (unsigned long j = 1; j < current->cols - 1; j++) {
             // Aplicar la fórmula de transferencia de calor
@@ -107,6 +117,10 @@ bool openmp_simulation_step(Matrix* current, Matrix* next,
         }
         // Actualizar equilibrio global de forma thread-safe
         if (!local_equilibrium) {
+            // Es una variable compartida, por lo que se usa una sección crítica
+            // para evitar condiciones de carrera
+            // Si un solo hilo detecta que no hay equilibrio, se marca el global
+            // como falso, y se continua el procesamiento
             #pragma omp critical
             {
                 global_equilibrium = false;
@@ -264,7 +278,7 @@ void run_simulation_loop(Matrix** current_state, Matrix** next_state,
     Matrix* temp;
     // Bucle principal de simulación
     while (true) {
-        // Ejecutar un paso de simulación en paralelo
+        // Ejecutar un paso de simulación con OpenMP
         bool equilibrium = openmp_simulation_step(*current_state, *next_state,
             config);
 
