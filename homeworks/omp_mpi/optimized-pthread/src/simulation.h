@@ -12,7 +12,7 @@
  */
 
 #include <stdbool.h>
-#include <pthread.h>
+#include <omp.h>
 #include "file_reader.h"
 
 /**
@@ -24,29 +24,6 @@ typedef struct {
     Matrix* final_state;      /**< Estado final de la lámina. */
     char error_message[512];  /**< Mensaje de error (si lo hay). */
 } SimulationResult;
-
-/**
- * @brief Estructura para datos compartidos entre todos los hilos.
- */
-typedef struct {
-    Matrix* current;                  /**< Matriz con estado actual */
-    Matrix* next;                     /**< Matriz para estado siguiente */
-    SimulationConfig* config;         /**< Configuración de la simulación */
-    pthread_barrier_t* barrier;       /**< Barrera para sincronización */
-    double dt_alpha_over_h2;
-    bool* global_equilibrium;         /**< Flag de equilibrio global */
-} SharedThreadData;
-
-/**
- * @brief Estructura para datos privados de cada hilo.
- */
-typedef struct {
-    unsigned int start_row;           /**< Fila donde empieza este hilo */
-    unsigned int end_row;             /**< Fila donde termina este hilo */
-    bool local_equilibrium;           /**< Equilibrio en sección del hilo */
-    SharedThreadData* shared;         /**< Referencia a datos compartidos */
-    int thread_id;                    /**< Identificador del hilo */
-} ThreadArgs;
 
 /**
  * @brief Inicializa una matriz para almacenar el estado k+1.

@@ -39,7 +39,7 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
      * se libera y se devuelve NULL.
      */
     // Asignar memoria para las filas
-    matrixk1->data = (double**)malloc(rows * sizeof(double*));
+    matrixk1->data = (double**)calloc(rows, sizeof(double*));
     // Si no se pudo guardar memoria
     if (!matrixk1->data) {
         free(matrixk1);
@@ -48,7 +48,7 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
 
     // Guardar memoria para las columnas de cada fila
     for (unsigned long i = 0; i < rows; i++) {
-        matrixk1->data[i] = (double*)malloc(cols * sizeof(double));
+        matrixk1->data[i] = (double*)calloc(cols, sizeof(double));
         // Si no se pudo guardar memoria
         if (!matrixk1->data[i]) {
             // Liberar memoria ya guardada
@@ -59,12 +59,55 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
             free(matrixk1);
             return NULL;
         }
-        // Inicializar a cero (podria usar un calloc desde el inicio :/)
-        for (unsigned long j = 0; j < cols; j++) {
-            matrixk1->data[i][j] = 0.0;
-        }
     }
     return matrixk1;
+}
+
+bool openmp_simulation_step(Matrix* current, Matrix* next,
+    SimulationConfig* config) {
+
+    // TODO: pasarlo para que solo se calcule una vez por simulacion
+    // (optimizacion serial)
+    double dt_alpha_over_h2 = config->time_step_duration *
+                              config->thermal_diffusivity /
+                              (config->cell_dimensions * config->cell_dimensions);
+    double equilibrium_sensitivity = config->equilibrium_sensitivity;
+
+    // Variable compartida para verificar equilibrio global
+    bool global_equilibrium = true;
+
+    // Establecer el número de hilos para OpenMP
+    omp_set_num_threads(config->num_threads);
+    
+    #pragma omp parallel for schedule(static)
+    for (unsigned long i = 1; i < current->rows - 1; i++) {
+        bool local_equilibrium = true;
+        for (unsigned long j = 1; j < current->cols - 1; j++) {
+            // Aplicar la fórmula de transferencia de calor
+            double new_temp = current->data[i][j] + dt_alpha_over_h2 * (
+                current->data[i-1][j] +    // Celda de arriba
+                current->data[i][j+1] +    // Celda de la derecha
+                current->data[i+1][j] +    // Celda de abajo
+                current->data[i][j-1] -    // Celda de la izquierda
+                4 * current->data[i][j]);  // Celda actual por 4 vecinas
+
+            // Verificar si hay cambio significativo (no equilibrio)
+            if (fabs(new_temp - current->data[i][j]) >
+            equilibrium_sensitivity) {
+                local_equilibrium = false;
+            }
+            // Actualizar la temperatura en la matriz siguiente
+            next->data[i][j] = new_temp;
+        }
+        // Actualizar equilibrio global de forma thread-safe
+        if (!local_equilibrium) {
+            #pragma omp critical
+            {
+                global_equilibrium = false;
+            }
+        }
+    }
+    return global_equilibrium;
 }
 
 /**
@@ -75,7 +118,8 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
  * Esta función calcula la temperatura para un rango de filas asignado, usa
  * la ecuación de difusión térmica y verifica el equilibrio local.
  */
-void* thread_simulation_step(void* arg) {
+// TODO: Cambiar a OpenMP
+/* void* thread_simulation_step(void* arg) {
     ThreadArgs* thread_data = (ThreadArgs*)arg;
     SharedThreadData* shared = thread_data->shared;
 
@@ -114,7 +158,7 @@ void* thread_simulation_step(void* arg) {
     // Señalizar que este hilo ha terminado su trabajo
     pthread_barrier_wait(shared->barrier);
     return NULL;
-}
+}*/
 
 // Funcion para guardar la matriz resultante en formato plate###-k.bin
 bool save_result_matrix(const char* directory,
@@ -257,7 +301,8 @@ bool initialize_simulation_matrices(Matrix* initial_matrix,
  * Divide las filas de la matriz entre los hilos disponibles, distribuyendo
  * equitativamente la carga de trabajo.
  */
-void distribute_workload(int num_threads, unsigned long matrix_rows,
+// TODO: Eliminarlo, OpenMP se encarga de la distribución
+/* void distribute_workload(int num_threads, unsigned long matrix_rows,
     ThreadArgs* thread_args) {
     // Calcular cuantas filas procesa cada hilo
     unsigned int base_rows_per_thread = matrix_rows / num_threads;
@@ -275,7 +320,7 @@ void distribute_workload(int num_threads, unsigned long matrix_rows,
         thread_args[i].thread_id = i;
         thread_args[i].local_equilibrium = true;
     }
-}
+}*/
 
 /**
  * @brief Ejecuta un paso completo de simulación en paralelo
@@ -288,7 +333,8 @@ void distribute_workload(int num_threads, unsigned long matrix_rows,
  * @param num_threads Número de hilos
  * @return true si se alcanzó equilibrio, false si no
  */
-bool parallel_simulation_step(Matrix* current_state, Matrix* next_state,
+// TODO: Eliminar lo de pthreads y cambiarlo a OpenMP
+/* bool parallel_simulation_step(Matrix* current_state, Matrix* next_state,
     SimulationConfig* config, ThreadArgs* thread_args, pthread_t* threads,
     pthread_barrier_t* barrier, int num_threads) {
     // Preparar datos compartidos para esta iteración
@@ -333,7 +379,7 @@ bool parallel_simulation_step(Matrix* current_state, Matrix* next_state,
     }
     free(shared_data);
     return equilibrium_reached;
-}
+} */
 
 /**
  * @brief Bucle principal de simulación
@@ -344,40 +390,19 @@ bool parallel_simulation_step(Matrix* current_state, Matrix* next_state,
  * 
  * Ejecuta iteraciones hasta alcanzar equilibrio térmico o máximo de iteraciones.
  */
+// TODO: Eliminar lo de pthreads y cambiarlo a OpenMP
 void run_simulation_loop(Matrix** current_state, Matrix** next_state,
     SimulationConfig* config, SimulationResult* result) {
-    // Inicializar recursos para los hilos
-    pthread_t* threads = (pthread_t*)malloc(config->num_threads *
-        sizeof(pthread_t));
-    ThreadArgs* thread_args = (ThreadArgs*)malloc(config->num_threads *
-        sizeof(ThreadArgs));
-    if (!threads || !thread_args) {
-        snprintf(result->error_message, sizeof(result->error_message),
-                 "Error al asignar memoria para los hilos");
-        if (threads) free(threads);
-        if (thread_args) free(thread_args);
-        return;
-    }
-    // Inicializar barrera para sincronización
-    pthread_barrier_t barrier;
-    if (pthread_barrier_init(&barrier, NULL, config->num_threads) != 0) {
-        snprintf(result->error_message, sizeof(result->error_message),
-                 "Error al inicializar la barrera de sincronización");
-        free(threads);
-        free(thread_args);
-        return;
-    }
-    // Distribuir el trabajo entre los hilos
-    distribute_workload(config->num_threads, (*current_state)->rows,
-    thread_args);
+    
     // Inicializar contador de estados
     result->states_k = 0;
     Matrix* temp;
     // Bucle principal de simulación
     while (true) {
         // Ejecutar un paso de simulación en paralelo
-        bool equilibrium = parallel_simulation_step(*current_state, *next_state,
-            config, thread_args, threads, &barrier, config->num_threads);
+        bool equilibrium = openmp_simulation_step(*current_state, *next_state,
+            config);
+
         // Intercambiar las matrices de estado
         temp = *current_state;
         *current_state = *next_state;
@@ -390,10 +415,6 @@ void run_simulation_loop(Matrix** current_state, Matrix** next_state,
             break;
         }
     }
-    // Limpiar recursos
-    pthread_barrier_destroy(&barrier);
-    free(threads);
-    free(thread_args);
 }
 
 SimulationResult run_simulation(SimulationConfig* config,
