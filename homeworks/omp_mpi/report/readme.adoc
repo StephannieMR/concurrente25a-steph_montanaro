@@ -298,5 +298,29 @@ Por otro lado, la eficiencia (speedup dividido por número de hilos) decrece a m
 
 La cantidad de hilos óptima para conseguir el mejor rendimiento es aquella que coincide con la cantidad de CPU's disponibles en el sistema. En este caso, se observó que al utilizar 4 hilos (uno por cada CPU disponible), se logró el mejor speedup (1.89) y una eficiencia razonable (47.25 %). A partir de este punto, aumentar el número de hilos no resultó en mejoras significativas y, en algunos casos, incluso empeoró el rendimiento debido a la sobrecarga de gestión de hilos y la competencia por los recursos del sistema.
 
+== Comparación Pthread-OpenMP
+Para la Tarea 04 se cambio el código de manera que utilice concurrencia declarativa como OpenMP en lugar de concurrencia imperativa como Pthread. El objetivo es comparar el rendimiento de ambas implementaciones y evaluar si OpenMP ofrece ventajas significativas en términos de facilidad de uso y eficiencia.
+
+*Resultados de las 3 ejecuciones:*
+
+* *1635.062083228 seconds time elapsed _(~27.25 min)_*
+* 1731.862686341 seconds time elapsed _(~28.86 min)_
+* 1726.054395642 seconds time elapsed _(~28.77 min)_
+
+[%autowidth.stretch,options="header"]
+|===
+|Etiqueta |Duración (s) |_Speedup_ |Eficiencia |Descripción corta
+|Serial1 | 3236.44 _(~53.94 min)_ |1.00 |1.00 |Versión serial
+|Conc0 | 1716.23 _(~28.60 min)_| 1.89| 0.47|Versión concurrente imperativa (Pthread)
+|Omp0 | 1635.06 _(~27.25 min)_ |1.98 |0.50|Versión concurrente declarativa (OpenMP)
+|===
+
+=== Gráfico de comparación de OpenMP
+.Comparación de OpenMP y Pthread
+[#img-omp_pthread_comparison,caption=Figure 4: ]
+image::../report/img/Pthreads_openmp.svg[alt="Comparación OpenMP y Pthread"]
+
+En la comparación de los resultados obtenidos entre la concurrencia declarativa (utilizando OpenMPI) e imperativa (utilizando pthreads), se observa que la implementación declarativa presenta una ligera mejora en el desempeño en términos de tiempo de ejecución, speedup y eficiencia. Esto se debe a que OpenMPI permite una distribución más eficiente de las tareas entre los procesos, reduciendo la sobrecarga de sincronización y la contención por recursos compartidos que suelen afectar a los hilos en la concurrencia imperativa. Como resultado, la concurrencia declarativa logra aprovechar de manera más efectiva los recursos del sistema, aunque se comparta la forma de repartir el trabajo, OpenMP maneja automáticamente la creación y destrucción de hilos, así como la sincronización entre ellos, lo que reduce la sobrecarga asociada a la gestión manual de hilos en Pthread.
+
 TIP: El documento con los gráficos y las tablas que se utilizarón para este reporte se encuentran en el link:
 https://docs.google.com/spreadsheets/d/12nQQFkXLC8HVTDYDtnd5BzM2nfTJg971284f6kI3vGw/edit?usp=sharing
