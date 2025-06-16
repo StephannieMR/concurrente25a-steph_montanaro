@@ -62,15 +62,22 @@ Matrix* initialize_matrix(unsigned long rows, unsigned long cols) {
     }
     return matrixk1;
 }
-
+/**
+ * @brief Función para calcular cada paso de simulación usando OpenMP
+ * @param current Matriz del estado actual de la simulación
+ * @param next Matriz del siguiente estado de la simulación
+ * @param config Configuración de la simulación
+ * @return true si se alcanzó el equilibrio, false si no
+ * 
+ * Esta función remplaza a thread_simulation_step, a parallel_simulation_step y
+ * a distribute_workload, pues de esto ya se encarga OpenMP.
+ */
 bool openmp_simulation_step(Matrix* current, Matrix* next,
     SimulationConfig* config) {
 
-    // TODO: pasarlo para que solo se calcule una vez por simulacion
-    // (optimizacion serial)
     double dt_alpha_over_h2 = config->time_step_duration *
-                              config->thermal_diffusivity /
-                              (config->cell_dimensions * config->cell_dimensions);
+                            config->thermal_diffusivity /
+                            (config->cell_dimensions * config->cell_dimensions);
     double equilibrium_sensitivity = config->equilibrium_sensitivity;
 
     // Variable compartida para verificar equilibrio global
@@ -78,7 +85,6 @@ bool openmp_simulation_step(Matrix* current, Matrix* next,
 
     // Establecer el número de hilos para OpenMP
     omp_set_num_threads(config->num_threads);
-    
     #pragma omp parallel for schedule(static)
     for (unsigned long i = 1; i < current->rows - 1; i++) {
         bool local_equilibrium = true;
@@ -109,56 +115,6 @@ bool openmp_simulation_step(Matrix* current, Matrix* next,
     }
     return global_equilibrium;
 }
-
-/**
- * @brief Función ejecutada por cada hilo para calcular un paso de simulación
- * @param arg Argumentos del hilo (ThreadArgs*)
- * @return NULL
- * 
- * Esta función calcula la temperatura para un rango de filas asignado, usa
- * la ecuación de difusión térmica y verifica el equilibrio local.
- */
-// TODO: Cambiar a OpenMP
-/* void* thread_simulation_step(void* arg) {
-    ThreadArgs* thread_data = (ThreadArgs*)arg;
-    SharedThreadData* shared = thread_data->shared;
-
-    // Parámetros de la simulación
-    double equilibrium_sensitivity = shared->config->equilibrium_sensitivity;
-    double dt_alpha_over_h2 = shared->dt_alpha_over_h2;
-
-    // Asegurar que las filas estén dentro de los límites válidos (sin bordes)
-    unsigned int start = (thread_data->start_row == 0) ? 1 :
-    thread_data->start_row;
-    unsigned int end = (thread_data->end_row >= shared->current->rows - 1) ?
-                       shared->current->rows - 1 : thread_data->end_row;
-
-    // Asumir que hay equilibrio hasta encontrar lo contrario
-    thread_data->local_equilibrium = true;
-
-     // Procesar el rango de filas asignado
-     for (unsigned int i = start; i < end; i++) {
-        for (unsigned long j = 1; j < shared->current->cols - 1; j++) {
-            // Aplicar la fórmula de transferencia de calor
-            double new_temp = shared->current->data[i][j] + dt_alpha_over_h2 * (
-                shared->current->data[i-1][j] +    // Celda de arriba
-                shared->current->data[i][j+1] +    // Celda de la derecha
-                shared->current->data[i+1][j] +    // Celda de abajo
-                shared->current->data[i][j-1] -    // Celda de la izquierda
-                4 * shared->current->data[i][j]);  // Celda actual por 4 vecinas
-            // Verificar si hay cambio significativo (no equilibrio)
-            if (fabs(new_temp - shared->current->data[i][j]) >
-            equilibrium_sensitivity) {
-                thread_data->local_equilibrium = false;
-            }
-            // Actualizar la temperatura en la matriz siguiente
-            shared->next->data[i][j] = new_temp;
-        }
-    }
-    // Señalizar que este hilo ha terminado su trabajo
-    pthread_barrier_wait(shared->barrier);
-    return NULL;
-}*/
 
 // Funcion para guardar la matriz resultante en formato plate###-k.bin
 bool save_result_matrix(const char* directory,
@@ -293,95 +249,6 @@ bool initialize_simulation_matrices(Matrix* initial_matrix,
 }
 
 /**
- * @brief Distribuye el trabajo entre hilos
- * @param num_threads Número de hilos
- * @param matrix_rows Filas totales de la matriz
- * @param thread_args Arreglo de argumentos para hilos
- * 
- * Divide las filas de la matriz entre los hilos disponibles, distribuyendo
- * equitativamente la carga de trabajo.
- */
-// TODO: Eliminarlo, OpenMP se encarga de la distribución
-/* void distribute_workload(int num_threads, unsigned long matrix_rows,
-    ThreadArgs* thread_args) {
-    // Calcular cuantas filas procesa cada hilo
-    unsigned int base_rows_per_thread = matrix_rows / num_threads;
-    unsigned int remainder = matrix_rows % num_threads;
-    unsigned int current_row = 0;
-    for (int i = 0; i < num_threads; i++) {
-        thread_args[i].start_row = current_row;
-        // Distribuir el remainder para equilibrar la carga
-        unsigned int rows_for_this_thread = base_rows_per_thread;
-        if (i < (int) remainder) {
-            rows_for_this_thread++;
-        }
-        current_row += rows_for_this_thread;
-        thread_args[i].end_row = current_row;
-        thread_args[i].thread_id = i;
-        thread_args[i].local_equilibrium = true;
-    }
-}*/
-
-/**
- * @brief Ejecuta un paso completo de simulación en paralelo
- * @param current_state Matriz estado actual
- * @param next_state Matriz siguiente estado
- * @param config Configuración de simulación
- * @param thread_args Argumentos para hilos
- * @param threads Arreglo de identificadores de hilos
- * @param barrier Barrera de sincronización
- * @param num_threads Número de hilos
- * @return true si se alcanzó equilibrio, false si no
- */
-// TODO: Eliminar lo de pthreads y cambiarlo a OpenMP
-/* bool parallel_simulation_step(Matrix* current_state, Matrix* next_state,
-    SimulationConfig* config, ThreadArgs* thread_args, pthread_t* threads,
-    pthread_barrier_t* barrier, int num_threads) {
-    // Preparar datos compartidos para esta iteración
-    SharedThreadData* shared_data = malloc(sizeof(SharedThreadData));
-    shared_data->dt_alpha_over_h2 = config->time_step_duration *
-                            config->thermal_diffusivity /
-                            (config->cell_dimensions * config->cell_dimensions);
-    shared_data->current = current_state;
-    shared_data->next = next_state;
-    shared_data->config = config;
-    shared_data->barrier = barrier;
-    // Asumir equilibrio hasta que se demuestre lo contrario
-    bool equilibrium_reached = true;
-    shared_data->global_equilibrium = &equilibrium_reached;
-    // Configurar argumentos para cada hilo
-    for (int i = 0; i < num_threads; i++) {
-        thread_args[i].shared = shared_data;
-    }
-    // Lanzar los hilos
-    for (int i = 0; i < num_threads; i++) {
-        if (pthread_create(&threads[i], NULL, thread_simulation_step,
-            &thread_args[i]) != 0) {
-            // Manejar error de creación de hilos
-            fprintf(stderr, "Error creating thread %d\n", i);
-            // Limpiar hilos ya creados
-            for (int j = 0; j < i; j++) {
-                pthread_cancel(threads[j]);
-                pthread_join(threads[j], NULL);
-            }
-            return false;
-        }
-    }
-    // Esperar a que todos los hilos terminen
-    for (int i = 0; i < num_threads; i++) {
-        pthread_join(threads[i], NULL);
-    }
-    for (int i = 0; i < num_threads; i++) {
-        if (!thread_args[i].local_equilibrium) {
-            equilibrium_reached = false;
-            break;
-        }
-    }
-    free(shared_data);
-    return equilibrium_reached;
-} */
-
-/**
  * @brief Bucle principal de simulación
  * @param current_state Puntero a matriz estado actual
  * @param next_state Puntero a matriz siguiente estado
@@ -390,10 +257,8 @@ bool initialize_simulation_matrices(Matrix* initial_matrix,
  * 
  * Ejecuta iteraciones hasta alcanzar equilibrio térmico o máximo de iteraciones.
  */
-// TODO: Eliminar lo de pthreads y cambiarlo a OpenMP
 void run_simulation_loop(Matrix** current_state, Matrix** next_state,
     SimulationConfig* config, SimulationResult* result) {
-    
     // Inicializar contador de estados
     result->states_k = 0;
     Matrix* temp;
