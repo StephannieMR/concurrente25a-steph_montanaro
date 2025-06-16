@@ -1,0 +1,50 @@
+// Variables importantes
+int R;   // Filas
+int C;   // Columnas
+double[] datos; // Temperaturas iniciales
+
+// Subruntas generales
+procedure leer_tamanio_bin(archivo_bin) 
+// Leer primeros 16 bytes del archivo para obtener R y C
+R := leer_entero(archivo_bin)
+C := leer_entero(archivo_bin)
+return R, C
+end procedure
+
+procedure inicializar_matriz(matriz, archivo_bin)
+// Leer datos del archivo binario y llenar la matriz con las temperaturas iniciales
+leer_datos_bin(archivo_bin, matriz)
+end procedure
+
+procedure escribir_reporte(nombre_reporte, estado_final)
+// Generar el archivo de reporte .tsv
+generar_reporte_tsv(nombre_reporte, estado_final)
+end procedure
+
+procedure escribir_archivo_bin(nombre_bin, matriz)
+// Guardar la matriz en un archivo binario en el k donde se equilibria
+guardar_matriz_bin(nombre_bin, matriz)
+end procedure
+
+//Subrutnas especificas
+// Lee una linea del archivo de texto y extrae los parametros
+procedure leer_linea(archivo_entrada, bin_archivo, dt, alpha, h, epsilon){...}
+
+// Lee un valor entero del archivo binario
+procedure leer_entero(archivo_bin){... return int;}
+
+// Carga la matrix las temperaturas iniciales
+procedure leer_datos_bin(archivo_bin, R, C){... return matriz}
+
+// Crea un archivo .tsv con los resultados de la simulacion
+procedure generar_reporte_tsv(archivo_reporte, reporte){...}
+
+// Guarda la ultima matriz (temperatura equilibrada) en un .bin
+procedure guardar_matriz_bin(archivo_bin, matriz, R, C){...}
+
+// Lee un valor flotante de un archivo binario
+function leer_flotante(archivo_bin){... return flotante}
+
+//  Escribe un valor flotante en un archivo binario
+procedure escribir_flotante(archivo_bin, valor){...}
+
