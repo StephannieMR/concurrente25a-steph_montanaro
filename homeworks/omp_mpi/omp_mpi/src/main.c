@@ -59,7 +59,7 @@ typedef struct {
  * @param params Estructura donde se almacenarán los parámetros
  * @return 0 si los parámetros son válidos, -1 en caso contrario
  */
-int initialize_params(int argc, char *argv[], ProgramParams* params);
+int initialize_params(int argc, char *argv[], ProgramParams* params, int rank);
 
 /**
  * @brief Carga las configuraciones de simulación desde el archivo de trabajo
@@ -69,8 +69,11 @@ int initialize_params(int argc, char *argv[], ProgramParams* params);
  */
 int load_simulations(ProgramParams* params, SimulationSet* set);
 
-int master_process(SimulationSet* set, int size,
-    int* equilibrium_states);
+void create_mpi_types(MPI_Datatype* mpi_config_type, MPI_Datatype* mpi_result_type);
+
+int master_process(SimulationSet* set, int size, int* equilibrium_states);
+
+int worker_process(ProgramParams* params, int rank);
 
 /**
  * @brief Ejecuta las simulaciones configuradas
@@ -91,8 +94,7 @@ int run_simulations(ProgramParams* params, SimulationSet* set,
  * @param equilibrium_states Estados de equilibrio de las simulaciones
  * @return 0 si el reporte se genera correctamente, -1 en caso de error
  */
-int generate_simulation_report(ProgramParams* params, SimulationSet* set,
-    int num_simulations, int* equilibrium_states);
+int generate_simulation_report(ProgramParams* params, SimulationSet* set, int* equilibrium_states);
 
 /**
  * @brief Función principal que gestiona la ejecución de simulaciones y la
@@ -112,43 +114,94 @@ int generate_simulation_report(ProgramParams* params, SimulationSet* set,
  */
 // make run ARGS="job001.txt jobs"
 int main(int argc, char *argv[]) {
+    // Inicializar pero que aguante hilos
+    int provided;
+    MPI_Init_thread(&argc, &argv, MPI_THREAD_FUNNELED, &provided);
+
+    if (provided < MPI_THREAD_FUNNELED) {
+        fprintf(stderr, "Error: El nivel de soporte de hilos MPI requerido no está disponible\n");
+        MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+    }
+
+    // Identificar el proceso maestro y saber el número total de procesos
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &size);
+
+    // Al menos 2 procesos son necesarios
+    if (size < 2) {
+        if (rank == 0) {
+            fprintf(stderr, "Error: Se requieren al menos 2 procesos MPI (1 maestro + 1 worker)\n");
+        }
+        MPI_Finalize();
+        return EXIT_FAILURE;
+    }
+
     ProgramParams params;
     // Inicializar y verificar parámetros
-    if (initialize_params(argc, argv, &params) != 0) {
+    if (initialize_params(argc, argv, &params, rank) != 0) {
+        MPI_Finalize();
         return EXIT_FAILURE;
     }
-    // Estructura para almacenar las simulaciones
-    SimulationSet set;
-    // Cargar simulaciones desde el archivo de trabajo
-    int num_simulations = load_simulations(&params, &set);
-    if (num_simulations == 0) {
-        return EXIT_FAILURE;
-    }
-    // Asignar memoria para los estados de equilibrio
-    int* equilibrium_states = (int*)malloc(num_simulations * sizeof(int));
-    if (!equilibrium_states) {
-        fprintf(stderr,
-            "Error: No se pudo asignar memoria para equilibrium_states\n");
-        free_simulation_set(&set);
-        return EXIT_FAILURE;
-    }
-    // Ejecutar las simulaciones
-    if (run_simulations(&params, &set, num_simulations, equilibrium_states)
-        != 0) {
-        free_simulation_set(&set);
+
+    int result = EXIT_SUCCESS;
+
+    if (rank == 0) {
+        // Estructura para almacenar las simulaciones
+        SimulationSet set;
+
+        // Cargar simulaciones desde el archivo de trabajo
+        int num_simulations = load_simulations(&params, &set);
+        if (num_simulations == 0) {
+            fprintf(stderr, "Error al leer el archivo de trabajo\n");
+            MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+        }
+
+        // Configurar número de hilos para cada simulación
+        for (int i = 0; i < num_simulations; i++) {
+            set.simulations[i].num_threads = params.num_threads;
+        }
+
+        printf("Proceso maestro: Distribuyendo %d simulaciones entre %d workers...\n\n", 
+               num_simulations, size - 1);
+
+        // Asignar memoria para los estados de equilibrio
+        int* equilibrium_states = (int*)malloc(num_simulations * sizeof(int));
+        if (!equilibrium_states) {
+            fprintf(stderr, "Error al asignar memoria para resultados\n");
+            free_simulation_set(&set);
+            MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+        }
+
+        // Inicializar resultados con -1 (error)
+        for (int i = 0; i < num_simulations; i++) {
+            equilibrium_states[i] = -1;
+        }
+
+        // Ejecutar como maestro
+        if (master_process(&set, size, equilibrium_states) != 0) {
+            result = EXIT_FAILURE;
+        } else {
+            // Generar reporte
+            generate_simulation_report(&params, &set, equilibrium_states);
+            printf("Todas las simulaciones completadas exitosamente.\n");
+        }
+
         free(equilibrium_states);
-        return EXIT_FAILURE;
+        free_simulation_set(&set);
+
+    } else {
+        // Procesos worker
+        if (worker_process(&params, rank) != 0) {
+            result = EXIT_FAILURE;
+        }
     }
-    // Generar el reporte
-    generate_simulation_report(&params, &set, num_simulations,
-        equilibrium_states);
-    // Liberar memoria
-    free_simulation_set(&set);
-    free(equilibrium_states);
-    return EXIT_SUCCESS;
+
+    MPI_Finalize();
+    return result;
 }
 
-int initialize_params(int argc, char *argv[], ProgramParams* params) {
+int initialize_params(int argc, char *argv[], ProgramParams* params, int rank) {
     // Verificar que se pasen al menos los argumentos requeridos
     if (argc != 3 && argc != 4) {
         fprintf(stderr,
@@ -198,11 +251,15 @@ int initialize_params(int argc, char *argv[], ProgramParams* params) {
         printf("Usando %d hilos.\n",
             params->num_threads);
     }
-    // Asegurar que el directorio de salida existe
-    if (ensure_directory_exists(params->output_dir) != 0) {
-        fprintf(stderr, "Error: No se pudo crear el directorio de salida %s\n",
-            params->output_dir);
-        return -1;
+
+    if (rank == 0) {
+        printf(" %d hilos OpenMP por proceso MPI\n", params->num_threads);
+        // Asegurar que el directorio de salida existe
+        if (ensure_directory_exists(params->output_dir) != 0) {
+            fprintf(stderr, "Error: No se pudo crear el directorio de salida %s\n",
+                params->output_dir);
+            return -1;
+        }
     }
     return 0;
 }
@@ -216,7 +273,7 @@ int load_simulations(ProgramParams* params, SimulationSet* set) {
         return 0;
     }
     // Imprimir información sobre las simulaciones cargadas
-    printf("Numero total de simulaciones: %d\n\n", num_simulations);
+    /*printf("Numero total de simulaciones: %d\n\n", num_simulations);
     for (int i = 0; i < num_simulations; i++) {
         SimulationConfig* config = &set->simulations[i];
         config->num_threads = params->num_threads;
@@ -244,7 +301,7 @@ int load_simulations(ProgramParams* params, SimulationSet* set) {
             }
             free(plate.data);
         }
-    }
+    } */
     return num_simulations;
 }
 
@@ -494,7 +551,9 @@ int worker_process(ProgramParams* params, int rank) {
     return 0;
 }
 
-int run_simulations(ProgramParams* params, SimulationSet* set,
+
+// Esta funcion ya no se va a usar porque ahora se usa MPI para la comunicacion
+/*int run_simulations(ProgramParams* params, SimulationSet* set,
     int num_simulations, int* equilibrium_states) {
     // Inicializar con valores negativos por si falla
     for (int i = 0; i < num_simulations; i++) {
@@ -534,10 +593,9 @@ int run_simulations(ProgramParams* params, SimulationSet* set,
         printf("\n");
     }
     return 0;
-}
+}*/
 
-int generate_simulation_report(ProgramParams* params, SimulationSet* set,
-                             int num_simulations, int* equilibrium_states) {
+int generate_simulation_report(ProgramParams* params, SimulationSet* set, int* equilibrium_states) {
     // Extraer el numero de trabajo del nombre del archivo (job001.txt -> 1)
     int job_number = 0;
     if (sscanf(params->job_filename, "job%d.txt", &job_number) != 1) {
@@ -545,7 +603,7 @@ int generate_simulation_report(ProgramParams* params, SimulationSet* set,
         job_number = 0;
     }
     // Generar el reporte tsv
-    if (generate_report(job_number, set, num_simulations,
+    if (generate_report(job_number, set, set->num_simulations,
         equilibrium_states, params->output_dir) == 0) {
         printf("Reporte generado correctamente.\n");
         return 0;
