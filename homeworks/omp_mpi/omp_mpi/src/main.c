@@ -18,6 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <omp.h>
 #include <mpi.h>
 #include "file_reader.h"
 #include "simulation.h"
@@ -247,6 +248,8 @@ int load_simulations(ProgramParams* params, SimulationSet* set) {
     return num_simulations;
 }
 
+// El objetivo de master es dividir el trabajo entre los trabajadores y recibir los resultados
+// de cada uno, para luego generar un reporte final con los resultados de todas las simulaciones
 int master_process(SimulationSet* set, int size, int* equilibrium_states) {
     // Cantidad de workers es el total de procesos menos el maestro
     int num_workers = size - 1;
@@ -381,6 +384,145 @@ int master_process(SimulationSet* set, int size, int* equilibrium_states) {
     }
     
     // Liberar los tipos personalidades de MPI
+    MPI_Type_free(&mpi_config_type);
+    MPI_Type_free(&mpi_result_type);
+    
+    return 0;
+}
+
+// El objetivo de los workers es recibir las simulaciones del maestro, ejecutarlas usando el codigo con OpenMP que hice antes
+// Ojala y funcione
+int worker_process(ProgramParams* params, int rank) {
+    // Crear tipos de datos MPI (misma definición que en master)
+    MPI_Datatype mpi_config_type, mpi_result_type;
+    
+    // Configurar tipos MPI (código duplicado por simplicidad)
+    // Deberia hacerlo una función??
+    // CONFIGURACION DE SIMULACION
+    int config_block_lengths[] = {256, 1, 1, 1, 1, 1, 1};
+    MPI_Aint config_displacements[7];
+    MPI_Datatype config_types[] = {MPI_CHAR, MPI_DOUBLE, MPI_DOUBLE, MPI_DOUBLE, 
+                                   MPI_DOUBLE, MPI_UNSIGNED, MPI_INT};
+    
+    SimulationConfig temp_config = {0};
+    MPI_Get_address(&temp_config.initial_plate_filename, &config_displacements[0]);
+    MPI_Get_address(&temp_config.time_step_duration, &config_displacements[1]);
+    MPI_Get_address(&temp_config.thermal_diffusivity, &config_displacements[2]);
+    MPI_Get_address(&temp_config.cell_dimensions, &config_displacements[3]);
+    MPI_Get_address(&temp_config.equilibrium_sensitivity, &config_displacements[4]);
+    MPI_Get_address(&temp_config.num_threads, &config_displacements[5]);
+    MPI_Get_address(&temp_config.simulation_id, &config_displacements[6]);
+    
+    for (int i = 6; i >= 0; i--) {
+        config_displacements[i] -= config_displacements[0];
+    }
+    
+    MPI_Type_create_struct(7, config_block_lengths, config_displacements, config_types, &mpi_config_type);
+    MPI_Type_commit(&mpi_config_type);
+    
+    // CONFIGURACION PARA EL RESULTADO
+    int result_block_lengths[] = {1, 1, 1};
+    MPI_Aint result_displacements[3];
+    MPI_Datatype result_types[] = {MPI_INT, MPI_INT, MPI_INT};
+    
+    MPISimulationResult temp_result;
+    MPI_Get_address(&temp_result.simulation_id, &result_displacements[0]);
+    MPI_Get_address(&temp_result.equilibrium_states, &result_displacements[1]);
+    MPI_Get_address(&temp_result.success, &result_displacements[2]);
+    
+    for (int i = 2; i >= 0; i--) {
+        result_displacements[i] -= result_displacements[0];
+    }
+    
+    MPI_Type_create_struct(3, result_block_lengths, result_displacements, result_types, &mpi_result_type);
+    MPI_Type_commit(&mpi_result_type);
+    
+    printf("Worker %d iniciado, hilos OpenMP disponibles: %d\n", rank, params->num_threads);
+    
+    // Configurar OpenMP
+    // Cada worker usará el número de hilos especificado en los parametros
+    omp_set_num_threads(params->num_threads);
+    
+    // Bucle principal del worker
+    // Mientras el master no avise que se termino el trabajo
+    while (true) {
+        // Identificar cual worker es este
+        int request = rank;
+        
+        // Solicitar trabajo al maestro
+        // Tag_work_request = 1
+        MPI_Send(&request, 1, MPI_INT, 0, TAG_WORK_REQUEST, MPI_COMM_WORLD);
+        
+        // Recibir respuesta del maestro
+        MPI_Status status;
+        // A difencia del Ibprobe, el probe bloquea hasta que hay un mensaje
+        // Espera el mensaje pero sin recibirlo
+        MPI_Probe(0, MPI_ANY_TAG, MPI_COMM_WORLD, &status);
+        
+        // Opciones
+        // Si el master asigna una simulacion
+        if (status.MPI_TAG == TAG_WORK_ASSIGNMENT) {
+            // Recibir configuración de simulación
+            SimulationConfig mpi_config;
+            MPI_Recv(&mpi_config, 1, mpi_config_type, 0, TAG_WORK_ASSIGNMENT, MPI_COMM_WORLD, &status);
+            
+            printf("Worker %d: Ejecutando simulación %d (%s)\n", 
+                   rank, mpi_config.simulation_id + 1, mpi_config.initial_plate_filename);
+            
+            // Ejecutar simulación
+            // Cada worker accede al sistema de archivos compartido para leer su matriz
+            // run_simulation de simulation.c
+            SimulationResult result = run_simulation(&mpi_config, params->data_directory);
+            
+            // Preparar resultado para envío
+            MPISimulationResult mpi_result;
+            // Id de la simulación
+            mpi_result.simulation_id = mpi_config.simulation_id;
+            // Si se alcanzó el equilibrio
+            mpi_result.success = result.equilibrium ? 1 : 0;
+            // Cantidad de estados antes del equilibrio
+            mpi_result.equilibrium_states = result.equilibrium ? (int)result.states_k : -1;
+            
+            // Si se alcanzó el equilibrio, guardar el estado final
+            if (result.equilibrium && result.final_state) {
+                // Guardar matriz resultante
+                // save_result_matrix de simulation.c
+                if (save_result_matrix(params->output_dir, mpi_config.initial_plate_filename,
+                                     result.states_k, result.final_state)) {
+                    printf("Worker %d: Simulación %d completada exitosamente (%d estados)\n", 
+                           rank, mpi_config.simulation_id + 1, (int)result.states_k);
+                } else {
+                    printf("Worker %d: Error al guardar resultado de simulación %d\n", 
+                           rank, mpi_config.simulation_id + 1);
+                    mpi_result.success = 0;
+                    mpi_result.equilibrium_states = -1;
+                }
+                free_matrix(result.final_state);
+            } else {
+                printf("Worker %d: Error en simulación %d: %s\n", 
+                       rank, mpi_config.simulation_id + 1, result.error_message);
+            }
+            
+            // Enviar resultado al maestro
+            MPI_Send(&mpi_result, 1, mpi_result_type, 0, TAG_WORK_RESULT, MPI_COMM_WORLD);
+            
+        } else if (status.MPI_TAG == TAG_NO_MORE_WORK) {
+            // No hay más trabajo, consumir el mensaje
+            int dummy;
+            MPI_Recv(&dummy, 1, MPI_INT, 0, TAG_NO_MORE_WORK, MPI_COMM_WORLD, &status);
+            printf("Worker %d: No hay más trabajo disponible\n", rank);
+            
+            // Si ya el master aviso que no hay mas trabajo, salir del bucle
+        } else if (status.MPI_TAG == TAG_FINISH) {
+            // Señal de terminación
+            int dummy;
+            MPI_Recv(&dummy, 1, MPI_INT, 0, TAG_FINISH, MPI_COMM_WORLD, &status);
+            printf("Worker %d: Terminando\n", rank);
+            break;
+        }
+    }
+    
+    // Liberar tipos MPI
     MPI_Type_free(&mpi_config_type);
     MPI_Type_free(&mpi_result_type);
     
