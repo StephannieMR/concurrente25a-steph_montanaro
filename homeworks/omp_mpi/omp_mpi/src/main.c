@@ -248,26 +248,8 @@ int load_simulations(ProgramParams* params, SimulationSet* set) {
     return num_simulations;
 }
 
-// El objetivo de master es dividir el trabajo entre los trabajadores y recibir los resultados
-// de cada uno, para luego generar un reporte final con los resultados de todas las simulaciones
-int master_process(SimulationSet* set, int size, int* equilibrium_states) {
-    // Cantidad de workers es el total de procesos menos el maestro
-    int num_workers = size - 1;
-    // Indice de la siguiente simulacion a asignar
-    int next_simulation = 0;
-    // Contador de simulaciones completadas
-    int completed_simulations = 0;
-    // Total de simulaciones a realizar
-    int total_simulations = set->num_simulations;
-    
-    printf("Proceso maestro iniciado con %d workers\n", num_workers);
-    
-    // Como lo que se va enviar y recibir son estructuras, es necesario
-    // definir tipos MPI personalizados para las estructuras de configuracion y
-    // resultados de simulacion, no vale solo los valores primitivos.
-    // CONFIGUTACIoN DE SIMULACION
-    MPI_Datatype mpi_config_type, mpi_result_type;
-    
+void create_mpi_types(MPI_Datatype* mpi_config_type, MPI_Datatype* mpi_result_type) {
+    // CONFIGURACION DE SIMULACION
     // Arreglo para definir cuántos elementos tiene cada bloque
     int config_block_lengths[] = {256, 1, 1, 1, 1, 1, 1};
     // Desplazamientos en bytes de cada campo en la estructura
@@ -290,14 +272,14 @@ int master_process(SimulationSet* set, int size, int* equilibrium_states) {
         config_displacements[i] -= config_displacements[0];
     }
     
-    MPI_Type_create_struct(7, config_block_lengths, config_displacements, config_types, &mpi_config_type);
-    MPI_Type_commit(&mpi_config_type);
+    MPI_Type_create_struct(7, config_block_lengths, config_displacements, config_types, mpi_config_type);
+    MPI_Type_commit(mpi_config_type);
 
     // CONFIGURACION PARA EL RESULTADO
     // Para esta decidi crear una nueva estructura en lugar de usar la existente en simulacion,
     // ya que no es necesario enviar la matriz final, solo el id de la simulacion y los estados
     
-    // Mismo procedimiento que antes, pero con menos campos
+    // Mismo procedimiento que antes, pero con menos campo
     int result_block_lengths[] = {1, 1, 1};
     MPI_Aint result_displacements[3];
     MPI_Datatype result_types[] = {MPI_INT, MPI_INT, MPI_INT};
@@ -311,8 +293,31 @@ int master_process(SimulationSet* set, int size, int* equilibrium_states) {
         result_displacements[i] -= result_displacements[0];
     }
     
-    MPI_Type_create_struct(3, result_block_lengths, result_displacements, result_types, &mpi_result_type);
-    MPI_Type_commit(&mpi_result_type);
+    MPI_Type_create_struct(3, result_block_lengths, result_displacements, result_types, mpi_result_type);
+    MPI_Type_commit(mpi_result_type);
+}
+
+
+// El objetivo de master es dividir el trabajo entre los trabajadores y recibir los resultados
+// de cada uno, para luego generar un reporte final con los resultados de todas las simulaciones
+int master_process(SimulationSet* set, int size, int* equilibrium_states) {
+    // Cantidad de workers es el total de procesos menos el maestro
+    int num_workers = size - 1;
+    // Indice de la siguiente simulacion a asignar
+    int next_simulation = 0;
+    // Contador de simulaciones completadas
+    int completed_simulations = 0;
+    // Total de simulaciones a realizar
+    int total_simulations = set->num_simulations;
+    
+    printf("Proceso maestro iniciado con %d workers\n", num_workers);
+    
+    // Como lo que se va enviar y recibir son estructuras, es necesario
+    // definir tipos MPI personalizados para las estructuras de configuracion y
+    // resultados de simulacion, no vale solo los valores primitivos.
+    // CONFIGUTACIoN DE SIMULACION
+    MPI_Datatype mpi_config_type, mpi_result_type;
+    create_mpi_types(&mpi_config_type, &mpi_result_type);
     
     // Bucle principal del maestro
     // (Mapeo dinamico) Mientras hayan simulaciones por asignar
@@ -395,47 +400,7 @@ int master_process(SimulationSet* set, int size, int* equilibrium_states) {
 int worker_process(ProgramParams* params, int rank) {
     // Crear tipos de datos MPI (misma definición que en master)
     MPI_Datatype mpi_config_type, mpi_result_type;
-    
-    // Configurar tipos MPI (código duplicado por simplicidad)
-    // Deberia hacerlo una función??
-    // CONFIGURACION DE SIMULACION
-    int config_block_lengths[] = {256, 1, 1, 1, 1, 1, 1};
-    MPI_Aint config_displacements[7];
-    MPI_Datatype config_types[] = {MPI_CHAR, MPI_DOUBLE, MPI_DOUBLE, MPI_DOUBLE, 
-                                   MPI_DOUBLE, MPI_UNSIGNED, MPI_INT};
-    
-    SimulationConfig temp_config = {0};
-    MPI_Get_address(&temp_config.initial_plate_filename, &config_displacements[0]);
-    MPI_Get_address(&temp_config.time_step_duration, &config_displacements[1]);
-    MPI_Get_address(&temp_config.thermal_diffusivity, &config_displacements[2]);
-    MPI_Get_address(&temp_config.cell_dimensions, &config_displacements[3]);
-    MPI_Get_address(&temp_config.equilibrium_sensitivity, &config_displacements[4]);
-    MPI_Get_address(&temp_config.num_threads, &config_displacements[5]);
-    MPI_Get_address(&temp_config.simulation_id, &config_displacements[6]);
-    
-    for (int i = 6; i >= 0; i--) {
-        config_displacements[i] -= config_displacements[0];
-    }
-    
-    MPI_Type_create_struct(7, config_block_lengths, config_displacements, config_types, &mpi_config_type);
-    MPI_Type_commit(&mpi_config_type);
-    
-    // CONFIGURACION PARA EL RESULTADO
-    int result_block_lengths[] = {1, 1, 1};
-    MPI_Aint result_displacements[3];
-    MPI_Datatype result_types[] = {MPI_INT, MPI_INT, MPI_INT};
-    
-    MPISimulationResult temp_result;
-    MPI_Get_address(&temp_result.simulation_id, &result_displacements[0]);
-    MPI_Get_address(&temp_result.equilibrium_states, &result_displacements[1]);
-    MPI_Get_address(&temp_result.success, &result_displacements[2]);
-    
-    for (int i = 2; i >= 0; i--) {
-        result_displacements[i] -= result_displacements[0];
-    }
-    
-    MPI_Type_create_struct(3, result_block_lengths, result_displacements, result_types, &mpi_result_type);
-    MPI_Type_commit(&mpi_result_type);
+    create_mpi_types(&mpi_config_type, &mpi_result_type);
     
     printf("Worker %d iniciado, hilos OpenMP disponibles: %d\n", rank, params->num_threads);
     
