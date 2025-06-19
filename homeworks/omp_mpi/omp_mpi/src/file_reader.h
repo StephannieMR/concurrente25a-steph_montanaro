@@ -32,6 +32,8 @@ typedef struct {
     double equilibrium_sensitivity;
     /**< Cantidad de hilos a usar en la simulación. */
     unsigned int num_threads;
+    /**< Id de la simulacion */
+    int simulation_id;
 } SimulationConfig;
 
 /**

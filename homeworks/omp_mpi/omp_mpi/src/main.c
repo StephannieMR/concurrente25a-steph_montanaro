@@ -18,6 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <mpi.h>
 #include "file_reader.h"
 #include "simulation.h"
 #include "report.h"
@@ -31,6 +32,24 @@ typedef struct {
     const char* output_dir;     // Directorio de salida
     int num_threads;            // Número de hilos a utilizar
 } ProgramParams;
+
+// Para el paso de mensajes entre procesos es necesario Tags que identifiquen,
+// por lo que para simplicidad se definen aquí
+typedef enum {
+    // Los agregare mientras los vaya necesitando
+    TAG_WORK_REQUEST = 1,       // Worker solicita trabajo
+    TAG_WORK_ASSIGNMENT = 2,    // Master asigna simulación
+    TAG_NO_MORE_WORK = 3,       // Master indica fin de trabajo
+    TAG_WORK_RESULT = 4,        // Worker envía resultado de simulación
+    TAG_FINISH = 5,             // Master indica a los workers que terminen
+} MPITags;
+
+// Estrucutra para guardar el resultado de la simulacion en el maestro
+typedef struct {
+    int simulation_id;
+    int equilibrium_states;  // -1 si falló
+    int success;
+} MPISimulationResult;
 
 /**
  * @brief Inicializa y verifica los parámetros del programa
@@ -48,6 +67,9 @@ int initialize_params(int argc, char *argv[], ProgramParams* params);
  * @return Número de simulaciones cargadas, 0 en caso de error
  */
 int load_simulations(ProgramParams* params, SimulationSet* set);
+
+int master_process(SimulationSet* set, int size,
+    int* equilibrium_states);
 
 /**
  * @brief Ejecuta las simulaciones configuradas
@@ -223,6 +245,146 @@ int load_simulations(ProgramParams* params, SimulationSet* set) {
         }
     }
     return num_simulations;
+}
+
+int master_process(SimulationSet* set, int size, int* equilibrium_states) {
+    // Cantidad de workers es el total de procesos menos el maestro
+    int num_workers = size - 1;
+    // Indice de la siguiente simulacion a asignar
+    int next_simulation = 0;
+    // Contador de simulaciones completadas
+    int completed_simulations = 0;
+    // Total de simulaciones a realizar
+    int total_simulations = set->num_simulations;
+    
+    printf("Proceso maestro iniciado con %d workers\n", num_workers);
+    
+    // Como lo que se va enviar y recibir son estructuras, es necesario
+    // definir tipos MPI personalizados para las estructuras de configuracion y
+    // resultados de simulacion, no vale solo los valores primitivos.
+    // CONFIGUTACIoN DE SIMULACION
+    MPI_Datatype mpi_config_type, mpi_result_type;
+    
+    // Arreglo para definir cuántos elementos tiene cada bloque
+    int config_block_lengths[] = {256, 1, 1, 1, 1, 1, 1};
+    // Desplazamientos en bytes de cada campo en la estructura
+    MPI_Aint config_displacements[7];
+    // Los tipos de datos de cada campo en la estructura, basados en la estructura
+    MPI_Datatype config_types[] = {MPI_CHAR, MPI_DOUBLE, MPI_DOUBLE, MPI_DOUBLE, 
+                                   MPI_DOUBLE, MPI_UNSIGNED, MPI_INT};
+    // Configurar la esturctura con los desplazamientos
+    SimulationConfig temp_config = {0};
+    MPI_Get_address(&temp_config.initial_plate_filename, &config_displacements[0]);
+    MPI_Get_address(&temp_config.time_step_duration, &config_displacements[1]);
+    MPI_Get_address(&temp_config.thermal_diffusivity, &config_displacements[2]);
+    MPI_Get_address(&temp_config.cell_dimensions, &config_displacements[3]);
+    MPI_Get_address(&temp_config.equilibrium_sensitivity, &config_displacements[4]);
+    MPI_Get_address(&temp_config.num_threads, &config_displacements[5]);
+    MPI_Get_address(&temp_config.simulation_id, &config_displacements[6]);
+    
+    // Ajustar para que el primer campo quede en 0 y los demas con el relativo
+    for (int i = 6; i >= 0; i--) {
+        config_displacements[i] -= config_displacements[0];
+    }
+    
+    MPI_Type_create_struct(7, config_block_lengths, config_displacements, config_types, &mpi_config_type);
+    MPI_Type_commit(&mpi_config_type);
+
+    // CONFIGURACION PARA EL RESULTADO
+    // Para esta decidi crear una nueva estructura en lugar de usar la existente en simulacion,
+    // ya que no es necesario enviar la matriz final, solo el id de la simulacion y los estados
+    
+    // Mismo procedimiento que antes, pero con menos campos
+    int result_block_lengths[] = {1, 1, 1};
+    MPI_Aint result_displacements[3];
+    MPI_Datatype result_types[] = {MPI_INT, MPI_INT, MPI_INT};
+    
+    MPISimulationResult temp_result;
+    MPI_Get_address(&temp_result.simulation_id, &result_displacements[0]);
+    MPI_Get_address(&temp_result.equilibrium_states, &result_displacements[1]);
+    MPI_Get_address(&temp_result.success, &result_displacements[2]);
+    
+    for (int i = 2; i >= 0; i--) {
+        result_displacements[i] -= result_displacements[0];
+    }
+    
+    MPI_Type_create_struct(3, result_block_lengths, result_displacements, result_types, &mpi_result_type);
+    MPI_Type_commit(&mpi_result_type);
+    
+    // Bucle principal del maestro
+    // (Mapeo dinamico) Mientras hayan simulaciones por asignar
+    while (completed_simulations < total_simulations) {
+        // Solicitar trabajo de los workers
+        MPI_Status status;
+        int message;
+        
+        // Recibir solicitud de trabajo de cualquier worker
+        // Tag_work_request = 1
+        MPI_Recv(&message, 1, MPI_INT, MPI_ANY_SOURCE, TAG_WORK_REQUEST, MPI_COMM_WORLD, &status);
+        // Identificar que worker está solicitando trabajo
+         // status.MPI_SOURCE contiene el rank del worker que envió la solicitud
+        int worker_rank = status.MPI_SOURCE;
+        
+        // Si aun hay simulaciones por asignar, enviar la siguiente
+        if (next_simulation < total_simulations) {
+            // Hay más trabajo disponible
+            SimulationConfig mpi_config = set->simulations[next_simulation];
+            
+            printf("Maestro: Asignando simulación %d al worker %d\n", next_simulation + 1, worker_rank);
+            
+            // Enviar configuración de simulación
+            // Tag_work_assignment = 2
+            MPI_Send(&mpi_config, 1, mpi_config_type, worker_rank, TAG_WORK_ASSIGNMENT, MPI_COMM_WORLD);
+            
+            // Aumentar ek contador de simulaciones asignadas
+            next_simulation++;
+        } else {
+            // No hay más trabajo, se le avisa al worker
+            // Tag_no_more_work = 3
+            MPI_Send(&message, 1, MPI_INT, worker_rank, TAG_NO_MORE_WORK, MPI_COMM_WORLD);
+        }
+        
+        // Verificar si hay resultados disponibles
+        // Si se marca la flag como verdadera, significa que hay un resultado
+        int flag;
+        // Iprobe permite preguntar sin bloquear
+        MPI_Iprobe(MPI_ANY_SOURCE, TAG_WORK_RESULT, MPI_COMM_WORLD, &flag, &status);
+        
+        // Si hay un resultado disponible, recibirlo
+        if (flag) {
+            MPISimulationResult result;
+            // Tag_work_result = 4
+            MPI_Recv(&result, 1, mpi_result_type, status.MPI_SOURCE, TAG_WORK_RESULT, MPI_COMM_WORLD, &status);
+            
+            printf("Maestro: Resultado recibido del worker %d para simulación %d\n", 
+                   status.MPI_SOURCE, result.simulation_id + 1);
+            
+            // Almacenar resultado, lo hago en una lista para que sea facil de mostrar
+            if (result.simulation_id >= 0 && result.simulation_id < total_simulations) {
+                // Lo mas importente es la cantidad de estados antes del equilibrio
+                equilibrium_states[result.simulation_id] = result.equilibrium_states;
+            }
+            // Aumentar el contador de simulaciones completadas :D
+            completed_simulations++;
+            printf("Progreso: %d/%d simulaciones completadas\n", completed_simulations, total_simulations);
+        }
+    }
+    
+    // Se supone que tiene que haber un segundo ciclo que asegure el anterior, pero por el momento lo ignorar
+    // peor puede ser importante mas adelante
+    
+    // Si ya no quedan mas simulaciones, hay que avisar a los workers que paren
+    int message = 0;
+    for (int i = 1; i < size; i++) {
+        // Tag_finish = 5
+        MPI_Send(&message, 1, MPI_INT, i, TAG_FINISH, MPI_COMM_WORLD);
+    }
+    
+    // Liberar los tipos personalidades de MPI
+    MPI_Type_free(&mpi_config_type);
+    MPI_Type_free(&mpi_result_type);
+    
+    return 0;
 }
 
 int run_simulations(ProgramParams* params, SimulationSet* set,

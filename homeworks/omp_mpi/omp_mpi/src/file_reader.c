@@ -67,6 +67,8 @@ int read_job_file(const char* directory, const char* filename,
             config->initial_plate_filename, &config->time_step_duration,
             &config->thermal_diffusivity, &config->cell_dimensions,
             &config->equilibrium_sensitivity) == 5) {
+            // Darle un numero unico a cada simualcion para que sirva de ID
+            config->simulation_id = set->num_simulations;
             // Incrementar el contador de simulaciones si se lee correctamente
             set->num_simulations++;
         }
