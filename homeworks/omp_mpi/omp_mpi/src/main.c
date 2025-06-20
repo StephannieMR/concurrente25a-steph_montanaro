@@ -532,7 +532,7 @@ int worker_process(ProgramParams* params, int rank) {
             // No hay más trabajo, consumir el mensaje
             int dummy;
             MPI_Recv(&dummy, 1, MPI_INT, 0, TAG_NO_MORE_WORK, MPI_COMM_WORLD, &status);
-            printf("Worker %d: No hay más trabajo disponible\n", rank);
+            //printf("Worker %d: No hay más trabajo disponible\n", rank);
             
             // Si ya el master aviso que no hay mas trabajo, salir del bucle
         } else if (status.MPI_TAG == TAG_FINISH) {
