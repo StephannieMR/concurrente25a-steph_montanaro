@@ -111,24 +111,24 @@ public:
 public:  // Send
   /// Send a scalar value to another process
   template <typename Type>
-  void sendValue(const Type& value, const int toProcess, const int tag = 0) {
+  void send(const Type& value, const int toProcess, const int tag = 0) {
     return this->send(&value, /*count*/ 1, toProcess, tag, "value");
   }
   /// Send an array of count values to another process
   template <typename Type>
-  void sendArray(const Type* values, const int count, const int toProcess,
+  void send(const Type* values, const int count, const int toProcess,
       const int tag = 0) {
     return this->send(values, count, toProcess, tag, "array");
   }
   /// Send an array of values to another process
   template <typename Type>
-  void sendVector(const std::vector<Type>& values, const int toProcess,
+  void send(const std::vector<Type>& values, const int toProcess,
       const int tag = 0) {
     return this->send(values.data(), values.size(), toProcess, tag, "vector");
   }
   /// Send a text to another process
   template <typename Type>
-  void sendString(const std::string& text, const int toProcess, const int tag = 0) {
+  void send(const std::string& text, const int toProcess, const int tag = 0) {
     return this->send(text.data(), text.size() + 1, toProcess, tag, "string");
   }
 
@@ -167,19 +167,19 @@ public:  // Send
 public:  // Receive
   /// Wait until it receives a scalar value from other process
   template <typename Type>
-  int receiveValue(Type& value, const int fromProcess,
+  int receive(Type& value, const int fromProcess,
       const int tag = MPI_ANY_TAG) {
         return this->receive(&value, /*capacity*/ 1, fromProcess, tag, "value");
   }
   /// Wait until it receives at most capacity values from another process
   template <typename Type>
-  int receiveArray(Type* values, const int capacity,
+  int receive(Type* values, const int capacity,
       const int fromProcess = MPI_ANY_SOURCE, const int tag = MPI_ANY_TAG) {
     return this->receive(values, capacity, fromProcess, tag, "array");
   }
   /// Wait until it receives at most capacity values from another process
   template <typename Type>
-  int receiveVector(std::vector<Type>& values, const int capacity,
+  int receive(std::vector<Type>& values, const int capacity,
       const int fromProcess = MPI_ANY_SOURCE, const int tag = MPI_ANY_TAG) {
     if (static_cast<int>(values.size()) <= capacity) {
       values.resize(capacity);
@@ -188,10 +188,10 @@ public:  // Receive
   }
   /// Wait until it receives a text of at most length chars from another process
   template <typename Type>
-  int receiveString(std::string& text, const int capacity,
+  int receive(std::string& text, const int capacity,
       const int fromProcess = MPI_ANY_SOURCE, const int tag = MPI_ANY_TAG) {
     std::vector<char> buffer(capacity, '\0');
-    const int count = this->receiveVector(buffer, capacity, fromProcess, tag);
+    const int count = this->receive(buffer, capacity, fromProcess, tag);
     text = buffer.data();
     return count;
   }
