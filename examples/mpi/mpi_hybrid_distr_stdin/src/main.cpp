@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <vector>
 
 #include "Mpi.hpp"
 
@@ -36,8 +37,10 @@ int main(int argc, char* argv[]) {
           //   /*tag*/ 0, MPI_COMM_WORLD) != MPI_SUCCESS) {
           //   throw Mpi::Error("could not send finish", mpi);
           // }
-          mpi.send(overall_start, destination, 0);
-          mpi.send(overall_finish, destination, 0);
+          // mpi.send(overall_start, destination, 0);
+          // mpi.send(overall_finish, destination, 0);
+          std::vector<int> range = {overall_start, overall_finish};
+          mpi.sendVector(range, destination);
         }
       } else {
         // if (MPI_Recv(&overall_start, /*count*/ 1, MPI_INT, /*source*/ 0,
@@ -48,8 +51,12 @@ int main(int argc, char* argv[]) {
         //   /*tag*/ 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE) != MPI_SUCCESS) {
         //   throw Mpi::Error("could not receive finish", mpi);
         // }
-        mpi.receive(overall_start, 0, 0);
-        mpi.receive(overall_finish, 0, 0);
+        // mpi.receive(overall_start, 0, 0);
+        // mpi.receive(overall_finish, 0, 0);
+        std::vector<int> range(2, -1);
+        mpi.receiveVector(range, 2, 0);
+        overall_start = range[0];
+        overall_finish = range[1];
       }
     }
     // Asigna los rangos de trabajo a cada proceso

@@ -4,6 +4,7 @@
 #include <mpi.h>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 class Mpi {
   // Deshabilitar las operaciones de copia y movimiento poruqe MPI se inicializa
@@ -107,22 +108,91 @@ public:
   static inline MPI_Datatype map(double) { return MPI_DOUBLE; }
   static inline MPI_Datatype map(long double) { return MPI_LONG_DOUBLE; }
 
- public:
- // Plantilla para enviar cualquier tipo de dato primitivo a otro proceso
-  template <typename DataType>
-  void send(const DataType& value, const int toProcess, const int tag = 0) {
-    if (MPI_Send(&value, /*count*/ 1, Mpi::map(value), toProcess,
+public:  // Send
+  /// Send a scalar value to another process
+  template <typename Type>
+  void sendValue(const Type& value, const int toProcess, const int tag = 0) {
+    return this->send(&value, /*count*/ 1, toProcess, tag, "value");
+  }
+  /// Send an array of count values to another process
+  template <typename Type>
+  void sendArray(const Type* values, const int count, const int toProcess,
+      const int tag = 0) {
+    return this->send(values, count, toProcess, tag, "array");
+  }
+  /// Send an array of values to another process
+  template <typename Type>
+  void sendVector(const std::vector<Type>& values, const int toProcess,
+      const int tag = 0) {
+    return this->send(values.data(), values.size(), toProcess, tag, "vector");
+  }
+  /// Send a text to another process
+  template <typename Type>
+  void sendString(const std::string& text, const int toProcess, const int tag = 0) {
+    return this->send(text.data(), text.size() + 1, toProcess, tag, "string");
+  }
+
+ private:
+  template <typename Type>
+  void send(const Type* values, const int count, const int toProcess,
+      const int tag, const std::string& type) {
+    if (count <= 0) {
+      throw Error("invalid count of elements to send", *this);
+    }
+    if (MPI_Send(values, count, Mpi::map(values[0]), toProcess,
         tag, MPI_COMM_WORLD) != MPI_SUCCESS) {
-      throw Error("could not send value", *this);
+
+      throw Error("could not send " + type, *this);
     }
   }
   // Plantilla para recibir cualquier tipo de dato primitivo de otro proceso
-  template <typename DataType>
-  void receive(DataType& value, const int fromProcess,
-      const int tag = MPI_ANY_TAG) {
-    if (MPI_Recv(&value, /*count*/ 1, Mpi::map(value), fromProcess, tag,
-        MPI_COMM_WORLD, MPI_STATUS_IGNORE) != MPI_SUCCESS) {
-      throw Mpi::Error("could not receive value", *this);
+  template <typename Type>
+  int receive(Type* values, const int capacity,
+    const int fromProcess, const int tag, const std::string& type) {
+    if (capacity <= 0) {
+      throw Error("invalid capacity to receive data", *this);
     }
+    MPI_Status status;
+    if (MPI_Recv(values, capacity, Mpi::map(Type()), fromProcess, tag,
+        MPI_COMM_WORLD, &status) != MPI_SUCCESS) {
+      throw Mpi::Error("could not receive " + type, *this);
+    }
+    int count = -1;
+    if (MPI_Get_count(&status, Mpi::map(Type()), &count) != MPI_SUCCESS) {
+      throw Mpi::Error("could not receive count of " + type, *this);
+    }
+    return count;
+  }
+
+public:  // Receive
+  /// Wait until it receives a scalar value from other process
+  template <typename Type>
+  int receiveValue(Type& value, const int fromProcess,
+      const int tag = MPI_ANY_TAG) {
+        return this->receive(&value, /*capacity*/ 1, fromProcess, tag, "value");
+  }
+  /// Wait until it receives at most capacity values from another process
+  template <typename Type>
+  int receiveArray(Type* values, const int capacity,
+      const int fromProcess = MPI_ANY_SOURCE, const int tag = MPI_ANY_TAG) {
+    return this->receive(values, capacity, fromProcess, tag, "array");
+  }
+  /// Wait until it receives at most capacity values from another process
+  template <typename Type>
+  int receiveVector(std::vector<Type>& values, const int capacity,
+      const int fromProcess = MPI_ANY_SOURCE, const int tag = MPI_ANY_TAG) {
+    if (static_cast<int>(values.size()) <= capacity) {
+      values.resize(capacity);
+    }
+    return this->receive(values.data(), capacity, fromProcess, tag, "vector");
+  }
+  /// Wait until it receives a text of at most length chars from another process
+  template <typename Type>
+  int receiveString(std::string& text, const int capacity,
+      const int fromProcess = MPI_ANY_SOURCE, const int tag = MPI_ANY_TAG) {
+    std::vector<char> buffer(capacity, '\0');
+    const int count = this->receiveVector(buffer, capacity, fromProcess, tag);
+    text = buffer.data();
+    return count;
   }
 };
