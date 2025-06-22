@@ -195,4 +195,38 @@ public:  // Receive
     text = buffer.data();
     return count;
   }
+
+  public:
+  // Clase para enviar y recibir datos de forma más sencilla
+  class MpiStream {
+   private:
+   // Atributos privados
+    Mpi& mpi;
+    const int process;
+
+   public:
+   // Constructor que recibe una referencia a un objeto Mpi y el número de
+   // proceso al que se enviarán o recibirán los datos
+    MpiStream(Mpi& mpi, const int process)
+      : mpi(mpi)
+      , process(process) {
+    }
+    // Usar el operador << para enviar datos al proceso especificado
+    template <typename Type>
+    MpiStream& operator<<(const Type& value) {
+      this->mpi.send(value, this->process);
+      return *this;
+    }
+    // Usar el operador >> para recibir datos del proceso especificado
+    template <typename Type>
+    MpiStream& operator>>(Type& variable) {
+      this->mpi.receive(variable, this->process);
+      return *this;
+    }
+  };
+  // Sobrecarga del operador [] para crear un MpiStream que envía o recibe datos
+  inline MpiStream operator[](const int process) {
+    return MpiStream(*this, process);
+  }
+
 };
