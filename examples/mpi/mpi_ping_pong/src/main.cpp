@@ -21,7 +21,6 @@ int main(int argc, char* argv[]) {
       std::cerr << "Error: only two processes can play ping pong\n";
       std::cerr << "Usage: mpiexec -np 2 bin/mpi_ping_pong\n";
     }
-
   } catch (const Mpi::Error& error) {
     std::cerr << "error: " << error.what() << std::endl;
   }
