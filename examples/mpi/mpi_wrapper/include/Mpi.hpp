@@ -127,7 +127,7 @@ public:  // Send
     return this->send(values.data(), values.size(), toProcess, tag, "vector");
   }
   /// Send a text to another process
-  template <typename Type>
+  // template <typename Type>
   void send(const std::string& text, const int toProcess, const int tag = 0) {
     return this->send(text.data(), text.size() + 1, toProcess, tag, "string");
   }
@@ -187,7 +187,7 @@ public:  // Receive
     return this->receive(values.data(), capacity, fromProcess, tag, "vector");
   }
   /// Wait until it receives a text of at most length chars from another process
-  template <typename Type>
+  // template <typename Type>
   int receive(std::string& text, const int capacity,
       const int fromProcess = MPI_ANY_SOURCE, const int tag = MPI_ANY_TAG) {
     std::vector<char> buffer(capacity, '\0');
