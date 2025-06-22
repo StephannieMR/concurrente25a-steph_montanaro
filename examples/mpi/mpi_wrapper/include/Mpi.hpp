@@ -22,11 +22,11 @@ class Mpi {
   // Constrctor
  public:
  // Clase de error personalizada para manejar errores de MPI
-  class Error : public Error {
+  class Error : public std::runtime_error {
    public:
    // Constructor de Error que recibe un mensaje y lo pasa a la clase base
     explicit Error(const std::string& message)
-      : Error(message) {
+      : std::runtime_error(message) {
     }
     // Constructor de Error que recibe un mensaje y el objeto Mpi para agregar
     Error(const std::string& message, const Mpi& mpi)
