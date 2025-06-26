@@ -3,52 +3,79 @@
 == Descripción
 Este repositorio contiene ejemplos de clase, ejercicios y tareas de la materia de "Programación paralela y concurrente".
 
-
-
 == Organización del proyecto
+=== Pthread
 [%autowidth.stretch]
 |===
-| Tecnología | Ejemplos | Ejercicios | Tareas
+|# |Id |Tipo
 
-| **Pthreads** 
-| 
-link:examples/pthreads/hello/[2.1. hello] +
-link:examples/pthreads/hello_w/[2.2. hello_w] +
-link:examples/pthreads/hello_iw_pri/[2.3. hello_iw_pri] +
-link:examples/pthreads/hello_iw_shr/[2.4. hello_iw_shr] +
-link:examples/pthreads/hello_order_busywait/[2.5. hello_order_busywait] +
-link:examples/pthreads/race_position/[2.6. race_position] +
-link:examples/pthreads/hello_order_semaphor/[2.7. hello_order_semaphor] +
-link:examples/pthreads/hello_order_cond_safe/[2.8 hello_order_cond_safe]
-link:examples/pthreads/prod_cons_bound/[2.9 prod_cons_bound] +
-link:examples/pthreads/prod_cons_unbound/[2.10 prod_cons_unbound]
-| 
-link:exercises/pthreads/recursive_hello/[4. recursive_hello] +
-link:exercises/pthreads/grandma_lottery/[6. grandma_lottery] +
-link:exercises/pthreads/team_shot_put/[8. team_shot_put] +
-link:exercises/pthreads/create_thread_team/[10. create_thread_team] +
-link:exercises/pthreads/delayed_busy_wait/[15. delayed_busy_wait] +
-link:exercises/pthreads/birthday_pinata/[16. birthday_pinata] +
-link:exercises/pthreads/building_tasks[19. building_tasks] +
-link:exercises/pthreads/delayed_busy_wait/readme.adoc[20. sem_vs_condsafe] +
-link:exercises/pthreads/taskc/network_simul_packet_loss[27. network_simul_packet_loss]
-| 
-link:homeworks/serial/[Tarea01: serial]
+|1 |link:examples/pthreads/hello/[2.1. hello] |Ejemplo
 
-| **OpenMP** 
-| ---
-| ---
-| ---
+|2 |link:exercises/pthreads/recursive_hello/[4. recursive_hello] |Ejercicio
 
-| **MPI** 
-| ---
-| ---
-| ---
+|3 |link:examples/pthreads/hello_w/[2.2. hello_w] |Ejemplo
 
-| **Sincronización** 
-| ---
-| ---
-| ---
+|4 |link:exercises/pthreads/grandma_lottery/[6. grandma_lottery] |Ejercicios
+
+|5 |link:examples/pthreads/hello_iw_pri/[2.3. hello_iw_pri] | Ejemplo
+
+|6 |link:examples/pthreads/hello_iw_shr/[2.4. hello_iw_shr] | Ejemplo
+
+|7 |link:examples/pthreads/hello_order_busywait/[2.5. hello_order_busywait]  | Ejemplo
+
+|8 |link:exercises/pthreads/team_shot_put/[8. team_shot_put] | Ejercicio
+
+|9 |link:exercises/pthreads/create_thread_team/[10. create_thread_team] | Ejercicio
+
+|10 | link:examples/pthreads/race_position/[2.6. race_position] | Ejemplo
+
+|11 | link:examples/pthreads/hello_order_semaphor/[2.7. hello_order_semaphor] | Ejemplo
+
+|12 | link:examples/pthreads/hello_order_cond_safe/[2.8 hello_order_cond_safe] | Ejemplo
+
+|13 | link:exercises/pthreads/delayed_busy_wait/[15. delayed_busy_wait] | Ejercicio
+
+|14| link:exercises/pthreads/birthday_pinata/[16. birthday_pinata]| Ejercicio
+
+|15 | link:exercises/pthreads/building_tasks[19. building_tasks] | Ejemplo
+
+|16 | link:examples/pthreads/prod_cons_bound/[2.9 prod_cons_bound] | Ejemplo
+
+|17 | link:examples/pthreads/prod_cons_unbound/[2.10 prod_cons_unbound] | Ejemplo
+
+|18 | link:homeworks/serial/[Tarea01: serial] | Tarea 
+
+|18 | link:homeworks/pthread/[Tarea02: pthread] | Tarea 
+|===
+
+=== Taskc
+[%autowidth.stretch]
+|===
+|# |Id |Tipo
+
+|1 | link:exercises/pthreads/taskc/network_simul_packet_loss[27. network_simul_packet_loss] | Ejercicio
+
+|2 | link:exercises/pthreads/taskc/network_simul_packet_loss2[29. network_simul_packet_loss] | Ejercicio
+
+|3 | link:exercises/pthreads/taskc/network_simul_producers[30. network_simul_producers] | Ejercicio 
+
+|4 | link:exercises/pthreads/taskc/network_simul_bounded[32. network_simul_bounded] | Ejercicio
+
+|5 | link:exercises/pthreads/taskc/taskc_patterns[4.2. Patrones basicos] | Ejemplo
+|===
+
+=== OpenMP
+|===
+|# |Id |Tipo
+
+|1 | |
+|===
+
+=== MPI
+|===
+|# |Id |Tipo
+
+|1 | |
 |===
 
 == Glosario
@@ -108,9 +135,13 @@ El objetivo de esta sección es construir un glosario con definiciones, explicac
 
     17. Candado de lectura y escritura.
 
-    18. **Descomposición:**
+    18. **Descomposición:** Es identificar las tareas o las unidades de trabajo que se pueden realizar de forma independiente, es decir, paralelamente. Simepre es seguida del mapeo.
 
-    19. **Mapeo:**
+        - Granularidad: es la cantidad y tamaño de las tareas en las que se descompone el problema. EXisten la fina (muchas tareas pequeñas) y gruesa (pocas tareas grandes)
+
+    19. **Mapeo:** Consiste en asignar esas unidades de trabajo (las de descomposicion) a los ejecutantes, es decir, los procesos o hilos de ejecucion.
+
+
 
     20. Incremento de velocidad.
 
