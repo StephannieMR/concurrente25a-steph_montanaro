@@ -23,7 +23,7 @@ class UniformRandom {
     : seed{std::random_device()()}
     , randomEngine{seed + seedAddition} {
   }
-  /// Generates an uniform pseudo-random number in the given range
+  /// Generates an uniform pseudo-random number in the rande [min, max[
   Num between(const Num min, const Num max) {
     // Produce random values with uniform discrete distribution
     std::uniform_int_distribution<Num> randomDistribution(min, max - 1);

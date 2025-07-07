@@ -259,4 +259,14 @@ public:  // Receive
       throw Mpi::Error("could not reduce value", *this);
     }
   }
+
+  // Reune un valor de cada proceso y lo reduce a un solo valor
+  // Luego distribuye el resultado a todos los procesos
+  template <typename Type>
+  void allReduce(const Type& value, Type& result, const int operation) {
+    if (MPI_Allreduce(&value, &result, /*count*/ 1, Mpi::map(value),
+        operation, MPI_COMM_WORLD) != MPI_SUCCESS) {
+      throw Mpi::Error("could not all-reduce value", *this);
+    }
+  }
 };

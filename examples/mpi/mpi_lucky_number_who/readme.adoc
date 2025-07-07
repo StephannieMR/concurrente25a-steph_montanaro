@@ -1,4 +1,4 @@
-= Reducción de números de la suerte
+= Difusión de reducciones
 :experimental:
 :nofooter:
 :source-highlighter: pygments
@@ -6,17 +6,26 @@
 :toc:
 :xrefstyle: short
 
-Escriba un programa donde cada proceso escoge al azar su número de la suerte entre 00 y 99 inclusive. Haga que el proceso 0 reporte el mínimo, el promedio, y el máximo de los números de la suerte escogidos entre todos los procesos. El siguiente puede ser un ejemplo de ejecución:
+Modifique su programa `lucky_number_reduce` para que cada proceso escoja al azar su número de la suerte entre 00 y 99 inclusive, y el mismo proceso reporta si su número es el menor o el mayor de los números escogidos por todos los procesos. El siguiente puede ser un ejemplo de ejecución:
 
 [source,bash]
 ----
-$ mpiexec -np 5 bin/lucky_number_reduce
-Process 0: my lucky number is 83
-Process 0: all minimum: 10
-Process 0: all average: 44.20
-Process 0: all maximum: 83
-Process 1: my lucky number is 56
-Process 2: my lucky number is 10
-Process 3: my lucky number is 10
-Process 4: my lucky number is 62
+$ mpiexec -np 5 bin/lucky_number_who
+Process 0: my lucky number (83) is greater than the average (36.00)
+Process 0: my lucky number (83) is the maximum (83)
+Process 1: my lucky number (18) is less than the average (36.00)
+Process 2: my lucky number (07) is less than the average (36.00)
+Process 2: my lucky number (07) is the minimum (07)
+Process 3: my lucky number (46) is greater than the average (36.00)
+Process 4: my lucky number (26) is less than the average (36.00)
+----
+
+El reporte de mínimo, máximo y promedio es independiente. Por ejemplo, si sólo un proceso se ejecuta cumplirá los tres criterios:
+
+[source,bash]
+----
+$ mpiexec -np 1 bin/lucky_number_who
+Process 0: my lucky number (31) is the minimum (31)
+Process 0: my lucky number (31) is equals to the average (31.00)
+Process 0: my lucky number (31) is the maximum (31)
 ----
