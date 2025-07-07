@@ -229,4 +229,15 @@ public:  // Receive
     return MpiStream(*this, process);
   }
 
+  // Barrera, nadie puede continuar hasta que todos los procesos hayan llegado
+  void barrier() {
+    if (MPI_Barrier(MPI_COMM_WORLD) != MPI_SUCCESS) {
+      throw Mpi::Error("could not wait barrier", *this);
+    }
+  }
+
+  // Medir el tiempo transcurrido
+  inline double wtime() const {
+    return MPI_Wtime();
+  }
 };
