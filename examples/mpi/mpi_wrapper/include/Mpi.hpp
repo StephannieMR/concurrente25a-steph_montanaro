@@ -240,4 +240,13 @@ public:  // Receive
   inline double wtime() const {
     return MPI_Wtime();
   }
+
+  // Enviar un valor escalar a otro proceso
+  template <typename Type>
+  void broadcast(Type& value, const int fromProcess) {
+    if (MPI_Bcast(&value, /*count*/ 1, Mpi::map(value), fromProcess,
+        MPI_COMM_WORLD) != MPI_SUCCESS) {
+      throw Mpi::Error("could not broadcast value", *this);
+    }
+  }
 };
