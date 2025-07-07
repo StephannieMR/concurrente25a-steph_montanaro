@@ -241,12 +241,22 @@ public:  // Receive
     return MPI_Wtime();
   }
 
-  // Enviar un valor escalar a otro proceso
+  // Enviar un valor escalar a todos los demas procesos
   template <typename Type>
   void broadcast(Type& value, const int fromProcess) {
     if (MPI_Bcast(&value, /*count*/ 1, Mpi::map(value), fromProcess,
         MPI_COMM_WORLD) != MPI_SUCCESS) {
       throw Mpi::Error("could not broadcast value", *this);
+    }
+  }
+
+  // Reune un valor de cada proceso y lo reduce a un solo valor
+  template <typename Type>
+  void reduce(const Type& value, Type& result, const int operation,
+      const int toProcess) {
+    if (MPI_Reduce(&value, &result, /*count*/ 1, Mpi::map(value),
+        operation, toProcess, MPI_COMM_WORLD) != MPI_SUCCESS) {
+      throw Mpi::Error("could not reduce value", *this);
     }
   }
 };
