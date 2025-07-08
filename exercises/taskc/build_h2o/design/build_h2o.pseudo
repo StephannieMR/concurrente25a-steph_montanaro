@@ -1,5 +1,14 @@
 procedure main()
+  // Sincronizar el hidorógeno y el oxígeno para formar H2O
+  // 2 moleculas de Hidrogeno al mismo tiempo
+  shared hydrogen_multiplex := semaphore(2)
+  // 1 molecula de Oxigeno al msimo tiempo
+  shared oxygen_multiplex := semaphore(1)
+  // Sincornizar que las 3 atomos se esperen entre ellos
+  shared device_barrier := barrier(3)
+  // Leer la secuencia de atomos desde la entrada
   while read atom do
+    // Crear un hilo por cada atomo
     case atom of
       'H': create_thread(hydrogen)
       'O': create_thread(oxygen)
@@ -8,9 +17,27 @@ procedure main()
 end procedure
 
 procedure hydrogen()
+  // Esperar a 2 hidrogenos
+  wait(hydrogen_multiplex)
+  // Esperar a que el oxígeno esté listo
+  wait(device_barrier)
+  // Enlazar los 3 atomos
   bond()
+  // Asegurarse el enlace antes de liberar el semaforo
+  wait(device_barrier) // optional, but tidy
+  // Liberar para que otro hidrógeno pueda entrar
+  signal(hydrogen_multiplex)
 end procedure
 
 procedure oxygen()
+  // Esperar a 1 oxigeno
+  wait(oxygen_multiplex)
+  // Esperar a que el hidrogeno est listo
+  wait(device_barrier)
+  // Enlazar los 3 atomos
   bond()
+  // Asegurarse el enlace antes de liberar el semaforo
+  wait(device_barrier) // optional, but tidy
+  // Liberar para que otro oxígeno pueda entrar
+  signal(oxygen_multiplex)
 end procedure
