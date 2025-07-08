@@ -129,11 +129,11 @@ El objetivo de esta sección es construir un glosario con definiciones, explicac
         - Tanto el hilo que incrementa el semáforo como el que fue desbloqueado continúan ejecutándose de manera concurrente. No es posible determinar cuál hilo será desbloqueado si hay varios esperando.
         - Un valor positivo indica la cantidad de hilos que pueden decrementar el semáforo sin bloquearse. Un valor negativo indica cuántos hilos están bloqueados esperando. Si el valor es cero, no hay hilos esperando, pero un intento de decremento resultará en bloqueo.
 
-    15. Barrera.
+    15. **Barrera**: Es un mecanismo de sincronización que detiene a todos los hilos hasta que todos hayan llegado a un cierto punto. Es como una línea de espera: nadie puede continuar hasta que todos estén listos.
 
-    16. Variable de condición.
+    16. **Variable de condición**: Forma de sincronización que permite que un hilo se duerma hasta que una condición específica ocurra. Normalmente se usa junto con un mutex.
 
-    17. Candado de lectura y escritura.
+    17. **Candado de lectura y escritura**: SImilar a un mutex, pero permite que múltiples hilos lean al mismo tiempo, pero asegura que solo un hilo pueda escribir. Se usa cuando las operaciones de lectura son mucho más frecuentes que las de escritura.
 
     18. **Descomposición:** Es identificar las tareas o las unidades de trabajo que se pueden realizar de forma independiente, es decir, paralelamente. Simepre es seguida del mapeo.
 
@@ -141,15 +141,13 @@ El objetivo de esta sección es construir un glosario con definiciones, explicac
 
     19. **Mapeo:** Consiste en asignar esas unidades de trabajo (las de descomposicion) a los ejecutantes, es decir, los procesos o hilos de ejecucion.
 
+    20. **Incremento de velocidad**: Indica cuánto más rápido se ejecuta un programa paralelo comparado con su versión serial. 
 
+    21. **Comunicación punto a punto entre procesos**: Cuando dos procesos se comunican directamente entre ellos, enviándose y recibiéndose mensajes sin intermediarios. Usado en MPI.
 
-    20. Incremento de velocidad.
+    22. **Comunicación colectiva entre procesos**: Cuando un grupo de procesos participa en una operación de comunicación común, como enviar o recibir datos entre todos. Más eficientes que varias comuniciones punto a punto.
 
-    21. Comunicación punto a punto entre procesos.
-
-    22. Comunicación colectiva entre procesos.
-
-    23. Reducción.
+    23. **Reducción**: Operación colectiva donde cada proceso tiene un dato, y se combinan todos esos datos usando una operación como suma, máximo, mínimo, etc. Al final, un proceso (o todos) tienen el resultado combinado.
 
 ## Clonar con SSH
 Clonar repositorio
