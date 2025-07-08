@@ -1,16 +1,25 @@
+// Segunda forma vista, cuota maxima de filosofos comiendo a la vez
 procedure main(argc, argv[]):
   shared chopsticks := create_semaphores(5, 1)
+  // Se crea un semáforo para controlar la cuota de filósofos que pueden comer
+  shared quota := multiplex(4)
   join_threads(create_threads(5, philosopher))
 end procedure
 
+/* La idea es crear un maximo de filosofos que puedan comer concurrentemente,
+por ejemplo, si la mesa es de 5 solo 2 (4 pailllos) pueden ser usados a la vez, 
+se garantiza que al menos uno puedo tomar 2 palillos para comer */
 procedure philosopher(id):
   while true do
     think()
-    get_left_chopstick(id)
-    get_right_chopstick(id)
-    eat()
-    put_left_chopstick(id)
-    put_right_chopstick(id)
+    wait(quota)  // Zona critica (solo se pueden usar 4 palillos a la vez)
+      get_left_chopstick(id)
+      get_right_chopstick(id)
+    // signal(quota)
+      eat()
+      put_left_chopstick(id)
+      put_right_chopstick(id)
+      signal(quota)  // Salida de la zona critica
   end while
 end procedure
 

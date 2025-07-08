@@ -1,13 +1,25 @@
+// Se estudiaron 2 formas de abordar el problema, una de ellas es la de
+// alternar el orden de adquision de los pallillos
 procedure main(argc, argv[]):
   shared chopsticks := create_semaphores(5, 1)
   join_threads(create_threads(5, philosopher))
 end procedure
 
+/* La idea es evitar el bloqueo mutuo (deadlock), esto ocurre cuando todos los
+filosofos compiten por un recurso en el mismo orden y de bloquean entre si
+Desventaja: aun pueden haber inanición */
 procedure philosopher(id):
   while true do
     think()
-    get_left_chopstick(id)
-    get_right_chopstick(id)
+    // Si id es par toma primero el palillo derecho y luego el izuiqerdo
+    if id mod 2 = 0 then
+      get_left_chopstick(id)
+      get_right_chopstick(id)
+    // Si id es impar se toma primero el palillo izquierdo y luego derecho
+    else
+      get_right_chopstick(id)
+      get_left_chopstick(id)
+    end if
     eat()
     put_left_chopstick(id)
     put_right_chopstick(id)
