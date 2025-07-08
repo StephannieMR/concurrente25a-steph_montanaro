@@ -8,7 +8,13 @@
 #include <stdlib.h>
 
 typedef struct shared_data {
+  // Contador compartido entre lectores y escritores
   size_t counter;
+  // rwlock que controla el acesso al contador
+  // read-write lock es una herramienta de sincronización más flexible que un
+  // mutex, permite que varios lectores accedan al recurso compartido al mismo
+  // tiempo, pero solo permite un escritor a la vez, bloqueando a los lectores
+  // mientras escribe.
   pthread_rwlock_t can_access_counter;
 } shared_data_t;
 
@@ -20,6 +26,7 @@ int main() {
   int error = EXIT_SUCCESS;
   shared_data_t* shared_data = (shared_data_t*)calloc(1, sizeof(shared_data_t));
   if (shared_data) {
+    // Inicializar el read-write lock
     pthread_rwlock_init(&shared_data->can_access_counter, NULL);
     if (error == EXIT_SUCCESS) {
       error = create_threads(shared_data);
@@ -27,6 +34,7 @@ int main() {
       fprintf(stderr, "error: could not create rwlock\n");
       error = 11;
     }
+    // Liberar el read-write lock
     pthread_rwlock_destroy(&shared_data->can_access_counter);
     free(shared_data);
   } else {
@@ -50,6 +58,7 @@ int resize(void** array, size_t* capacity, const size_t count, size_t elem_sz) {
   return EXIT_SUCCESS;
 }
 
+// Crea los hilos de lectura y escritura según la entrada del usuario
 int create_threads(shared_data_t* shared_data) {
   int error = EXIT_SUCCESS;
   size_t capacity = 0;
@@ -83,8 +92,11 @@ int create_threads(shared_data_t* shared_data) {
 
 void* reader(void* data) {
   shared_data_t *shared_data = (shared_data_t*)data;
+  // Adquiere el lock de lectura
+  // Mientras no haya un escritor, los lectores pueden acceder concurrentemente
   pthread_rwlock_rdlock(&shared_data->can_access_counter);
     size_t value = shared_data->counter;
+  // Liberar el lock de lectura
   pthread_rwlock_unlock(&shared_data->can_access_counter);
   printf("Reader got %zu\n", value);
   return NULL;
@@ -92,8 +104,12 @@ void* reader(void* data) {
 
 void* writer(void* data) {
   shared_data_t *shared_data = (shared_data_t*)data;
+  // Adquiere el lock de escritura
+  // Mientras un escritor está escribiendo, los lectores no pueden acceder al
+  // recurso compartido y otros escritores deben esperar
   pthread_rwlock_wrlock(&shared_data->can_access_counter);
     size_t value = ++shared_data->counter;
+  // Liberar el lock de escritura
   pthread_rwlock_unlock(&shared_data->can_access_counter);
   printf("Writer increased to %zu\n", value);
   return NULL;
