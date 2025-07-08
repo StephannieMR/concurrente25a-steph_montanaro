@@ -1,0 +1,6 @@
+= Azar reentrante
+
+Haga el mínimo de modificaciones a la implementación del generador lineal congruencial de números pseudoaleatorios para que sea:
+
+1. _Thread-safe_
+2. Reentrante y _thread-safe_
